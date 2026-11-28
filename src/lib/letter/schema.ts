@@ -76,7 +76,7 @@ const audioUrl = z
     (v) =>
       v.startsWith("/api/audio/") ||
       v.startsWith("/uploads/") ||
-      /^\\/api\\/music\\/url\\?id=\\d+$/.test(v),
+      /^\/api\/music\/url\?id=\d+$/.test(v),
     "无效的音频路径",
   );
 
