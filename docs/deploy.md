@@ -1,15 +1,14 @@
 # 部署到 Cloudflare
 
-信件存 D1，音频优先存 R2；未绑定 R2 时，音频会自动分块存入同一个 D1 数据库，页面跑在 Workers 上（OpenNext 适配）。
+信件存 D1；未绑定 R2 时，上传音频会自动分块存入同一个 D1 数据库。R2 仅作为可选的音频存储后端，页面运行在 Workers 上（OpenNext 适配）。
 
 ## 一次性准备
 
 1. 登录：`pnpm exec wrangler login`
 2. 复制配置模板：`cp wrangler.jsonc.example wrangler.jsonc`（`wrangler.jsonc` 已在 `.gitignore` 中，个人配置不会入库）
 3. 建数据库：`pnpm exec wrangler d1 create christmas-letters`，把输出的 `database_id` 填进 `wrangler.jsonc`
-4. 建音频桶：`pnpm exec wrangler r2 bucket create christmas-letters-audio`（可选；未配置时使用 D1 分块存储）
-5. 建页面缓存桶：`pnpm exec wrangler r2 bucket create christmas-letters-cache`
-6. 建表：`pnpm db:migrate:remote`（会同时创建信件表和 D1 音频回退表）
+4. （可选）创建音频 R2 桶，并在 `wrangler.jsonc` 中添加 `AUDIO` 绑定；没有 R2 时会使用 D1 分块存储。
+5. 建表：`pnpm db:migrate:remote`（会同时创建信件表和 D1 音频回退表）
 
 ## 发布
 
