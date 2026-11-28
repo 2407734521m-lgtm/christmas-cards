@@ -47,48 +47,48 @@
 
 ## 本地 AI 制作 Skill（3d-card-master）
 
-如果想在本地直接用 Claude Code / Codex 离线生成同等质感的 3D 纸雕互动贺卡，可以使用独立发布的 Skill 仓库：[**\`dongliang1993/3d-card-master\`**](https://github.com/dongliang1993/3d-card-master)（含离线 Three.js 渲染模板、冷压棉纸浮雕与烫金烘焙脚本、透明抠图脚本与完整使用示例）。
+如果想在本地直接用 Claude Code / Codex 离线生成同等质感的 3D 纸雕互动贺卡，可以使用独立发布的 Skill 仓库：[**`dongliang1993/3d-card-master`**](https://github.com/dongliang1993/3d-card-master)（含离线 Three.js 渲染模板、冷压棉纸浮雕与烫金烘焙脚本、透明抠图脚本与完整使用示例）。
 
 ## 本地开发
 
-\`\`\`bash
+```bash
 pnpm install
 pnpm dev          # http://localhost:3000
-\`\`\`
+```
 
-本地开发时,信件存在 \`data/letters.db\`(SQLite),上传的音频存在 \`data/uploads/\`。
+本地开发时,信件存在 `data/letters.db`(SQLite),上传的音频存在 `data/uploads/`。
 
-\`\`\`bash
+```bash
 pnpm test         # vitest
-\`\`\`
+```
 
 ## 部署
 
 部署到 Cloudflare(Workers + D1 + 可选 R2),完整步骤见 [docs/deploy.md](docs/deploy.md)。简版:
 
-\`\`\`bash
+```bash
 cp wrangler.jsonc.example wrangler.jsonc   # 填入你的 D1 database_id 和域名
 pnpm db:migrate:remote
 pnpm cf:deploy
-\`\`\`
+```
 
 ## 配置
 
-复制 \`.env.example\` 为 \`.env.local\`,以下均为可选:
+复制 `.env.example` 为 `.env.local`,以下均为可选:
 
 | 变量                           | 说明                                     |
 | ------------------------------ | ---------------------------------------- |
-| \`NEXT_PUBLIC_UMAMI_WEBSITE_ID\` | Umami 站点 ID。留空则不注入任何统计脚本  |
-| \`NEXT_PUBLIC_TRACKED_DOMAIN\`   | 只统计该域名的访问(本地与预览环境不计入) |
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami 站点 ID。留空则不注入任何统计脚本  |
+| `NEXT_PUBLIC_TRACKED_DOMAIN`   | 只统计该域名的访问(本地与预览环境不计入) |
 
 ## 素材说明
 
-- **卡片插画与贴纸**:AI 图像模型生成,经 \`scripts/\` 切分与浮雕烘焙后入库;原始大图(\`assets-src/\`)未入库。随项目以相同的非商业条款分享,不得单独商用
-- **音效**:\`scripts/sfx/paper_card.py\` 程序化合成(与翻盖铰链的物理弹簧同步)
-- **字体**:Inter、Caveat、Long Cang(Google Fonts,SIL OFL,构建时经 \`next/font\` 自托管)
+- **卡片插画与贴纸**:AI 图像模型生成,经 `scripts/` 切分与浮雕烘焙后入库;原始大图(`assets-src/`)未入库。随项目以相同的非商业条款分享,不得单独商用
+- **音效**:`scripts/sfx/paper_card.py` 程序化合成(与翻盖铰链的物理弹簧同步)
+- **字体**:Inter、Caveat、Long Cang(Google Fonts,SIL OFL,构建时经 `next/font` 自托管)
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](LICENSE) —— 可自由用于学习、研究、修改与**非商业**再分发;**不允许商业用途**。所有副本与衍生作品必须保留 LICENSE 中的 \`Required Notice\`。
+[PolyForm Noncommercial License 1.0.0](LICENSE) —— 可自由用于学习、研究、修改与**非商业**再分发;**不允许商业用途**。所有副本与衍生作品必须保留 LICENSE 中的 `Required Notice`。
 
 本站名称、品牌标识与卡片美术不授权用作其他产品的品牌标识。
