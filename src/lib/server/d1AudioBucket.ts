@@ -2,7 +2,7 @@ import type { D1StatementLike } from "@/lib/letter/repository";
 import type { R2Like } from "./uploadStore";
 
 export const D1_AUDIO_CHUNK_BYTES = 512 * 1024;
-const KEY_PATTERN = /^[A-Za-z0-9_-]{16}\\.(mp3|m4a|aac|wav|ogg|oga|webm|flac)$/;
+const KEY_PATTERN = /^[A-Za-z0-9_-]{16}\.(mp3|m4a|aac|wav|ogg|oga|webm|flac)$/;
 
 export interface D1AudioDatabase {
   prepare(sql: string): D1StatementLike;
