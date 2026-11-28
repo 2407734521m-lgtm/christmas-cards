@@ -10,7 +10,7 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 describe("searchMusic", () => {
   it("maps public search results into safe card metadata", async () => {
-    const fetcher = vi.fn(async () => jsonResponse({
+    const fetcher = vi.fn(async (_input: RequestInfo | URL) => jsonResponse({
       result: {
         songs: [{
           id: 35847388,
@@ -55,7 +55,7 @@ describe("searchMusic", () => {
 
 describe("getMusicPlaylist", () => {
   it("keeps the existing public playlist endpoint shape", async () => {
-    const fetcher = vi.fn(async () => jsonResponse({
+    const fetcher = vi.fn(async (_input: RequestInfo | URL) => jsonResponse({
       songs: [{ id: 12, name: "Song", ar: [{ name: "Artist" }], al: { name: "Album" } }],
     }));
     await expect(getMusicPlaylist(fetcher)).resolves.toHaveLength(1);
