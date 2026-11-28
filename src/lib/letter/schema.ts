@@ -45,14 +45,14 @@ const stickerElement = z.object({
 
 const textElement = z.object({
   kind: z.literal("text"),
-  text: z.string().trim().min(1, "文字不能为空").max(LIMITS.textLength, `每段文字最多 ${LIMITS.textLength} 字`),
+  text: z.string().trim().min(1, "文字不能为空").max(LIMITS.textLength, "每段文字最多 " + LIMITS.textLength + " 字"),
   font: z.enum(["hand-en", "hand-zh", "serif"]),
   ink: z.enum(["black", "red", "gold"]),
   slot: z.enum(TEXT_SLOTS).optional(),
   ...placement,
 }).refine(
   (t) => t.slot === undefined || t.slot === "body" || t.text.length <= LIMITS.slotLineLength,
-  `称呼和落款最多 ${LIMITS.slotLineLength} 字`,
+  "称呼和落款最多 " + LIMITS.slotLineLength + " 字",
 );
 
 const elementSchema = z.discriminatedUnion("kind", [stickerElement, textElement]);
@@ -72,7 +72,13 @@ const sealSchema = z
 const audioUrl = z
   .string()
   .trim()
-  .refine((v) => v.startsWith("/api/audio/") || v.startsWith("/uploads/"), "无效的音频路径");
+  .refine(
+    (v) =>
+      v.startsWith("/api/audio/") ||
+      v.startsWith("/uploads/") ||
+      /^\\/api\\/music\\/url\\?id=\\d+$/.test(v),
+    "无效的音频路径",
+  );
 
 const draftShape = {
   templateId: z.enum(TEMPLATE_IDS),
@@ -93,10 +99,10 @@ function checkLimits(d: { elements: CardElement[] }, ctx: z.RefinementCtx): void
   }
   for (const face of FACES) {
     if (countOn(d.elements, "sticker", face) > LIMITS.stickersPerFace) {
-      ctx.addIssue({ code: "custom", message: `每一面最多 ${LIMITS.stickersPerFace} 张贴纸`, path: ["elements"] });
+      ctx.addIssue({ code: "custom", message: "每一面最多 " + LIMITS.stickersPerFace + " 张贴纸", path: ["elements"] });
     }
     if (countOn(d.elements, "text", face) > LIMITS.textsPerFace) {
-      ctx.addIssue({ code: "custom", message: `每一面最多 ${LIMITS.textsPerFace} 段文字`, path: ["elements"] });
+      ctx.addIssue({ code: "custom", message: "每一面最多 " + LIMITS.textsPerFace + " 段文字", path: ["elements"] });
     }
   }
 }
