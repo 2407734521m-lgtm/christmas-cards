@@ -32,6 +32,24 @@ describe("letterDraftSchema", () => {
     expect(letterDraftSchema.safeParse(draft()).success).toBe(true);
   });
 
+  it("accepts a same-origin online music playback route with a numeric track id", () => {
+    expect(letterDraftSchema.safeParse(draft({
+      audioUrl: "/api/music/url?id=35847388",
+      audioName: "Hello — Adele",
+    })).success).toBe(true);
+  });
+
+  it("rejects malformed or external online music URLs", () => {
+    expect(letterDraftSchema.safeParse(draft({
+      audioUrl: "/api/music/url?id=not-a-number",
+      audioName: "Unknown",
+    })).success).toBe(false);
+    expect(letterDraftSchema.safeParse(draft({
+      audioUrl: "https://example.com/audio.mp3",
+      audioName: "External",
+    })).success).toBe(false);
+  });
+
   it("rejects more than the sticker limit on one face", () => {
     const elements = Array.from({ length: LIMITS.stickersPerFace + 1 }, (_, i) => sticker("inside-left", i));
     expect(letterDraftSchema.safeParse(draft({ elements })).success).toBe(false);
