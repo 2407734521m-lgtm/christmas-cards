@@ -5,23 +5,18 @@
   "compatibility_date": "2026-11-18",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  // Your own domain. *.workers.dev is unreachable from some networks, and
-  // letter links take the host of the page the sender opened. The zone must
-  // live in the same Cloudflare account; deploy creates DNS and certificate.
+  // Your own domain. Letter links use the host the sender opened.
+  // The zone must live in the same Cloudflare account.
   "routes": [{ "pattern": "cards.example.com", "custom_domain": true }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "christmas-letters",
-      // From `pnpm exec wrangler d1 create christmas-letters` (docs/deploy.md).
+      // Replace with the database_id from your Cloudflare D1 database.
       "database_id": "replace-with-your-d1-database-id",
       "migrations_dir": "migrations"
     }
-  ],
-  "r2_buckets": [
-    { "binding": "AUDIO", "bucket_name": "christmas-letters-audio" },
-    // Prerendered-page store for OpenNext's r2IncrementalCache (open-next.config.ts).
-    // Not public: only the Worker reads and writes it.
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "christmas-letters-cache" }
   ]
+  // Optional: add an R2 bucket and an AUDIO binding here when available.
+  // Without it, uploads use the D1-backed chunk store.
 }
