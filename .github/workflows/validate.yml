@@ -41,5 +41,11 @@ jobs:
       - name: TypeScript
         run: pnpm exec tsc --noEmit
 
+      - name: Prepare Wrangler config
+        run: |
+          cp wrangler.jsonc.example wrangler.jsonc
+          sed -i 's/replace-with-your-d1-database-id/00000000-0000-4000-8000-000000000000/' wrangler.jsonc
+          sed -i 's/cards.example.com/cards.example.test/' wrangler.jsonc
+
       - name: Cloudflare build
         run: pnpm cf:build
