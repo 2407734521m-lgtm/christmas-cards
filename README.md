@@ -42,7 +42,7 @@
 - Next.js 15(App Router)+ React 19 + TypeScript
 - Three.js:自研纸张浮雕烘焙、弯曲与光影管线
 - Tailwind CSS 4 + Radix UI / shadcn 组件
-- Cloudflare Workers(OpenNext)+ D1(信件与无 R2 时的音频回退存储)+ R2(配置时存音频与页面缓存)
+- Cloudflare Workers(OpenNext)+ D1(信件与音频回退存储)+ 可选 R2(配置时存音频)
 - Vitest 单元测试
 
 ## 本地 AI 制作 Skill（3d-card-master）
