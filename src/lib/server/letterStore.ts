@@ -16,6 +16,21 @@ async function openLocal(): Promise<LetterRepository> {
   const dir = path.join(process.cwd(), "data");
   mkdirSync(dir, { recursive: true });
   const db = openSqliteD1(path.join(dir, "letters.db"));
+
+  // Bring forward an existing local database as well as creating a fresh one.
+  await db.exec([
+    "CREATE TABLE IF NOT EXISTS letters (",
+    "id TEXT PRIMARY KEY, outbox_id TEXT NOT NULL, deliver_at TEXT NOT NULL,",
+    "created_at TEXT NOT NULL, opened_at TEXT, recalled_at TEXT, draft TEXT NOT NULL",
+    ");",
+  ].join("\\n"));
+  const { results } = await db.prepare("PRAGMA table_info(letters)").all<{ name: string }>();
+  const columns = new Set(results.map((column) => column.name));
+  if (!columns.has("max_opens")) await db.exec("ALTER TABLE letters ADD COLUMN max_opens INTEGER");
+  if (!columns.has("open_count")) await db.exec("ALTER TABLE letters ADD COLUMN open_count INTEGER NOT NULL DEFAULT 0");
+  if (!columns.has("expires_at")) await db.exec("ALTER TABLE letters ADD COLUMN expires_at TEXT");
+
+  await db.exec("UPDATE letters SET open_count = 1 WHERE opened_at IS NOT NULL AND open_count = 0");
   await db.exec(LETTERS_SCHEMA_SQL);
   return createLetterRepository(db);
 }
