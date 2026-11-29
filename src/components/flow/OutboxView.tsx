@@ -13,6 +13,8 @@ const STATUS: Record<LetterStatus, { label: string; className: string }> = {
   delivered: { label: "已送达", className: "bg-sky-50 text-sky-800" },
   opened: { label: "已拆封", className: "bg-emerald-50 text-emerald-800" },
   recalled: { label: "已撤回", className: "bg-stone-100 text-stone-500" },
+  "limit-reached": { label: "已达打开上限", className: "bg-stone-100 text-stone-600" },
+  expired: { label: "已过期", className: "bg-stone-100 text-stone-500" },
 };
 
 const fmt = (iso: string) =>
@@ -97,10 +99,14 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
               <span className="text-sm font-medium text-stone-900">{l.recipientName}</span>
               <span className={`rounded-full px-2 py-0.5 text-[11px] ${STATUS[l.status].className}`}>{STATUS[l.status].label}</span>
               <span className="text-[11px] text-stone-400">
-                {l.status === "opened" && l.openedAt ? `${fmt(l.openedAt)} 拆开` : `${fmt(l.deliverAt)} 送达`}
+                {l.openedAt ? `${fmt(l.openedAt)} 首次拆开` : `${fmt(l.deliverAt)} 送达`}
+              </span>
+              <span className="w-full pl-0 text-[11px] text-stone-400 sm:w-auto">
+                已打开 {l.openCount} / {l.maxOpens ?? "不限"} 次
+                {l.expiresAt ? ` · 有效至 ${fmt(l.expiresAt)}` : " · 不过期"}
               </span>
               <span className="ml-auto flex gap-1">
-                {l.status !== "recalled" && (
+                {!["recalled", "limit-reached", "expired"].includes(l.status) && (
                   <button type="button" onClick={() => copy(l.id)} className="rounded-lg px-2 py-1 text-xs text-stone-600 hover:bg-stone-100">
                     {copied === l.id ? "已复制" : "复制链接"}
                   </button>
