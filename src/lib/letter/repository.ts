@@ -134,12 +134,25 @@ export function createLetterRepository(db: D1Like): LetterRepository {
       const letter = await findById(id);
       if (!letter) return { ok: false, reason: "not-found" };
       if (letter.outboxId !== outboxId) return { ok: false, reason: "forbidden" };
-      if (letter.openedAt) return { ok: false, reason: "opened" };
-      if (new Date(letter.deliverAt).getTime() <= now.getTime()) return { ok: false, reason: "already-delivered" };
-      await db
-        .prepare("UPDATE letters SET recalled_at = ? WHERE id = ? AND recalled_at IS NULL")
-        .bind(now.toISOString(), id)
+
+      // Make the delivery/open checks part of the write itself. This prevents a
+      // concurrent delivery or opening request from being overwritten by recall.
+      const update = await db
+        .prepare(
+          "UPDATE letters SET recalled_at = ? WHERE id = ? AND outbox_id = ? AND recalled_at IS NULL AND opened_at IS NULL AND deliver_at > ?",
+        )
+        .bind(now.toISOString(), id, outboxId, now.toISOString())
         .run();
+
+      if (update.meta.changes === 0) {
+        const latest = await findById(id);
+        if (!latest) return { ok: false, reason: "not-found" };
+        if (latest.outboxId !== outboxId) return { ok: false, reason: "forbidden" };
+        if (latest.openedAt) return { ok: false, reason: "opened" };
+        if (latest.recalledAt) return { ok: true, letter: latest };
+        return { ok: false, reason: "already-delivered" };
+      }
+
       const updated = await findById(id);
       return updated ? { ok: true, letter: updated } : { ok: false, reason: "not-found" };
     },

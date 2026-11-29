@@ -23,23 +23,25 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
   const [letters, setLetters] = useState<OutboxEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [confirmRecallId, setConfirmRecallId] = useState<string | null>(null);
+  const [recallingId, setRecallingId] = useState<string | null>(null);
   const { toast, show } = useToast();
 
-  // No 3D scene on this page: drop the loading veil as soon as React mounts.
   useEffect(() => {
     hideChristmasLoading();
   }, []);
 
-  const load = useCallback(() => {
-    lettersApi
-      .getOutbox(outboxId)
-      .then((r) => {
-        setLetters(r.letters);
-        rememberOutbox(window.localStorage, outboxId);
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "寄件箱加载失败"));
+  const load = useCallback(async () => {
+    try {
+      const r = await lettersApi.getOutbox(outboxId);
+      setLetters(r.letters);
+      setError(null);
+      rememberOutbox(window.localStorage, outboxId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "寄件箱加载失败");
+    }
   }, [outboxId]);
-  useEffect(load, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const copy = async (id: string) => {
     const url = `${window.location.origin}/letter/${id}`;
@@ -53,13 +55,28 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
   };
 
   const recall = async (id: string) => {
+    if (recallingId) return;
+    setRecallingId(id);
     try {
       await lettersApi.recall(id, outboxId);
-      load();
+      setLetters((current) => current?.map((letter) =>
+        letter.id === id ? { ...letter, status: "recalled" as const } : letter
+      ) ?? current);
+      setConfirmRecallId(null);
+      show({ tone: "ok", text: "信件已成功撤回" });
+      await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "撤回失败");
+      const message = e instanceof Error ? e.message : "撤回失败";
+      setError(message);
+      show({ tone: "error", text: message });
+      setConfirmRecallId(null);
+      await load();
+    } finally {
+      setRecallingId(null);
     }
   };
+
+  const pendingRecall = letters?.find((letter) => letter.id === confirmRecallId);
 
   return (
     <main className="min-h-dvh bg-[#fbfaf9] px-4 py-10">
@@ -89,7 +106,12 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
                   </button>
                 )}
                 {l.status === "in-transit" && (
-                  <button type="button" onClick={() => recall(l.id)} className="rounded-lg px-2 py-1 text-xs text-stone-500 hover:bg-red-50 hover:text-red-600">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRecallId(l.id)}
+                    disabled={recallingId !== null}
+                    className="rounded-lg px-2 py-1 text-xs text-stone-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
                     撤回
                   </button>
                 )}
@@ -98,6 +120,43 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
           ))}
         </ul>
       </div>
+
+      {pendingRecall && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/35 px-5 py-8" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !recallingId) setConfirmRecallId(null);
+        }}>
+          <section
+            aria-labelledby="recall-title"
+            aria-describedby="recall-description"
+            aria-modal="true"
+            role="dialog"
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
+          >
+            <h2 id="recall-title" className="text-base font-semibold text-stone-900">确认撤回这封信？</h2>
+            <p id="recall-description" className="mt-2 text-sm leading-6 text-stone-600">
+              撤回后，收件人将无法再通过原链接查看信件内容。此操作不可恢复。
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={recallingId !== null}
+                onClick={() => setConfirmRecallId(null)}
+                className="rounded-xl px-3 py-2 text-sm text-stone-600 hover:bg-stone-100 disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={recallingId !== null}
+                onClick={() => void recall(pendingRecall.id)}
+                className="rounded-xl bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {recallingId === pendingRecall.id ? "正在撤回…" : "确认撤回"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       <Toast toast={toast} />
     </main>
   );
