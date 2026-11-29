@@ -76,6 +76,12 @@ const LETTER_ID_LENGTH = 12;
 const OUTBOX_ID_LENGTH = 24;
 const DAY_MS = 86_400_000;
 
+function parseMaxOpenCount(value: number | null): MaxOpenCount {
+  if (value === null) return null;
+  if (value === 1 || value === 3 || value === 5 || value === 10) return value;
+  throw new Error("Invalid max_opens value stored for letter");
+}
+
 function toLetter(row: Row): Letter {
   const draft = JSON.parse(row.draft) as LetterDraft;
   return {
@@ -87,7 +93,7 @@ function toLetter(row: Row): Letter {
     openedAt: row.opened_at,
     recalledAt: row.recalled_at,
     openCount: row.open_count ?? 0,
-    maxOpens: row.max_opens ?? null,
+    maxOpens: parseMaxOpenCount(row.max_opens ?? null),
     expiresAt: row.expires_at ?? null,
   };
 }
