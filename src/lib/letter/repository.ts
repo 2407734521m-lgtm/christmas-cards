@@ -31,6 +31,10 @@ export const LETTERS_SCHEMA_SQL = [
   "  expires_at TEXT",
   ");",
   "CREATE INDEX IF NOT EXISTS letters_outbox ON letters (outbox_id, created_at);",
+  "CREATE TABLE IF NOT EXISTS letter_open_attempts (letter_id TEXT NOT NULL, request_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (letter_id, request_id));",
+  "CREATE TRIGGER IF NOT EXISTS letter_open_attempts_increment AFTER INSERT ON letter_open_attempts BEGIN",
+  "  UPDATE letters SET opened_at = COALESCE(opened_at, NEW.created_at), open_count = open_count + 1 WHERE id = NEW.letter_id;",
+  "END;",
 ].join("\n");
 
 export type LetterCreateInput = LetterDraft & {
@@ -51,7 +55,7 @@ export interface LetterRepository {
   create(input: LetterCreateInput, outboxId: string | null, now: Date): Promise<Letter>;
   findById(id: string): Promise<Letter | null>;
   listByOutbox(outboxId: string): Promise<Letter[]>;
-  markOpened(id: string, now: Date): Promise<OpenResult>;
+  markOpened(id: string, requestId: string, now: Date): Promise<OpenResult>;
   recall(id: string, outboxId: string, now: Date): Promise<RecallResult>;
 }
 
@@ -139,9 +143,18 @@ export function createLetterRepository(db: D1Like): LetterRepository {
       return results.map(toLetter);
     },
 
-    async markOpened(id, now) {
+    async markOpened(id, requestId, now) {
       const letter = await findById(id);
       if (!letter) return { ok: false, reason: "not-found" };
+
+      // A retry of the same browser action returns the previously authorized
+      // result without consuming another view, even if the response was lost.
+      const wasOpenedByThisRequest = await db
+        .prepare("SELECT letter_id FROM letter_open_attempts WHERE letter_id = ? AND request_id = ?")
+        .bind(id, requestId)
+        .first<{ letter_id: string }>();
+      if (wasOpenedByThisRequest) return { ok: true, letter };
+
       if (letter.recalledAt) return { ok: false, reason: "recalled" };
       if (new Date(letter.deliverAt).getTime() > now.getTime()) return { ok: false, reason: "not-delivered" };
       if (letter.expiresAt && new Date(letter.expiresAt).getTime() <= now.getTime()) {
@@ -151,18 +164,24 @@ export function createLetterRepository(db: D1Like): LetterRepository {
         return { ok: false, reason: "limit-reached" };
       }
 
-      // The limit, expiry, delivery and recall checks are part of the update itself.
-      // Concurrent opens therefore cannot exceed max_opens.
-      const update = await db
+      // The INSERT and trigger increment are one atomic SQLite statement.
+      // Eligibility is checked in the INSERT itself to prevent concurrent
+      // requests from exceeding the configured open limit.
+      const inserted = await db
         .prepare(
-          "UPDATE letters SET opened_at = COALESCE(opened_at, ?), open_count = open_count + 1 WHERE id = ? AND recalled_at IS NULL AND deliver_at <= ? AND (expires_at IS NULL OR expires_at > ?) AND (max_opens IS NULL OR open_count < max_opens)",
+          "INSERT INTO letter_open_attempts (letter_id, request_id, created_at) SELECT id, ?, ? FROM letters WHERE id = ? AND recalled_at IS NULL AND deliver_at <= ? AND (expires_at IS NULL OR expires_at > ?) AND (max_opens IS NULL OR open_count < max_opens) ON CONFLICT(letter_id, request_id) DO NOTHING RETURNING letter_id",
         )
-        .bind(now.toISOString(), id, now.toISOString(), now.toISOString())
-        .run();
+        .bind(requestId, now.toISOString(), id, now.toISOString(), now.toISOString())
+        .first<{ letter_id: string }>();
 
-      if (update.meta.changes === 0) {
+      if (!inserted) {
+        const duplicate = await db
+          .prepare("SELECT letter_id FROM letter_open_attempts WHERE letter_id = ? AND request_id = ?")
+          .bind(id, requestId)
+          .first<{ letter_id: string }>();
         const latest = await findById(id);
         if (!latest) return { ok: false, reason: "not-found" };
+        if (duplicate) return { ok: true, letter: latest };
         if (latest.recalledAt) return { ok: false, reason: "recalled" };
         if (new Date(latest.deliverAt).getTime() > now.getTime()) return { ok: false, reason: "not-delivered" };
         if (latest.expiresAt && new Date(latest.expiresAt).getTime() <= now.getTime()) {
