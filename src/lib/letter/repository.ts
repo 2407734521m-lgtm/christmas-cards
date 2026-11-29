@@ -1,9 +1,9 @@
 import { nanoid } from "nanoid";
-import type { Letter, LetterDraft } from "./model";
+import type { ExpiryDays, Letter, LetterDraft, MaxOpenCount } from "./model";
 
 /**
  * The slice of Cloudflare's D1 API the repository uses. Production passes
- * the real D1 binding; local dev and tests pass `openSqliteD1()`.
+ * the real D1 binding; local dev and tests pass openSqliteD1().
  */
 export interface D1StatementLike {
   bind(...values: unknown[]): D1StatementLike;
@@ -17,27 +17,38 @@ export interface D1Like {
   exec(sql: string): Promise<unknown>;
 }
 
-export const LETTERS_SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS letters (
-  id TEXT PRIMARY KEY,
-  outbox_id TEXT NOT NULL,
-  deliver_at TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  opened_at TEXT,
-  recalled_at TEXT,
-  draft TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS letters_outbox ON letters (outbox_id, created_at);`;
+export const LETTERS_SCHEMA_SQL = [
+  "CREATE TABLE IF NOT EXISTS letters (",
+  "  id TEXT PRIMARY KEY,",
+  "  outbox_id TEXT NOT NULL,",
+  "  deliver_at TEXT NOT NULL,",
+  "  created_at TEXT NOT NULL,",
+  "  opened_at TEXT,",
+  "  recalled_at TEXT,",
+  "  draft TEXT NOT NULL,",
+  "  max_opens INTEGER,",
+  "  open_count INTEGER NOT NULL DEFAULT 0,",
+  "  expires_at TEXT",
+  ");",
+  "CREATE INDEX IF NOT EXISTS letters_outbox ON letters (outbox_id, created_at);",
+].join("\n");
+
+export type LetterCreateInput = LetterDraft & {
+  deliverAt: string;
+  maxOpens?: MaxOpenCount;
+  expiresInDays?: ExpiryDays;
+};
 
 export type OpenResult =
   | { ok: true; letter: Letter }
-  | { ok: false; reason: "not-found" | "not-delivered" | "recalled" };
+  | { ok: false; reason: "not-found" | "not-delivered" | "recalled" | "limit-reached" | "expired" };
 
 export type RecallResult =
   | { ok: true; letter: Letter }
   | { ok: false; reason: "not-found" | "forbidden" | "already-delivered" | "opened" };
 
 export interface LetterRepository {
-  create(input: LetterDraft & { deliverAt: string }, outboxId: string | null, now: Date): Promise<Letter>;
+  create(input: LetterCreateInput, outboxId: string | null, now: Date): Promise<Letter>;
   findById(id: string): Promise<Letter | null>;
   listByOutbox(outboxId: string): Promise<Letter[]>;
   markOpened(id: string, now: Date): Promise<OpenResult>;
@@ -52,10 +63,14 @@ interface Row {
   opened_at: string | null;
   recalled_at: string | null;
   draft: string;
+  max_opens: number | null;
+  open_count: number;
+  expires_at: string | null;
 }
 
 const LETTER_ID_LENGTH = 12;
 const OUTBOX_ID_LENGTH = 24;
+const DAY_MS = 86_400_000;
 
 function toLetter(row: Row): Letter {
   const draft = JSON.parse(row.draft) as LetterDraft;
@@ -67,6 +82,9 @@ function toLetter(row: Row): Letter {
     createdAt: row.created_at,
     openedAt: row.opened_at,
     recalledAt: row.recalled_at,
+    openCount: row.open_count ?? 0,
+    maxOpens: row.max_opens ?? null,
+    expiresAt: row.expires_at ?? null,
   };
 }
 
@@ -93,13 +111,18 @@ export function createLetterRepository(db: D1Like): LetterRepository {
     async create(input, outboxId, now) {
       const id = nanoid(LETTER_ID_LENGTH);
       const outbox = outboxId ?? nanoid(OUTBOX_ID_LENGTH);
-      // A delivery time already behind us means "now" (clock skew, a slow send).
+      // A delivery time already behind us means now (clock skew, a slow send).
       const deliverAt = new Date(Math.max(new Date(input.deliverAt).getTime(), now.getTime())).toISOString();
+      const maxOpens = input.maxOpens ?? null;
+      const expiresAt = input.expiresInDays == null
+        ? null
+        : new Date(new Date(deliverAt).getTime() + input.expiresInDays * DAY_MS).toISOString();
+
       await db
         .prepare(
-          "INSERT INTO letters (id, outbox_id, deliver_at, created_at, opened_at, recalled_at, draft) VALUES (?, ?, ?, ?, NULL, NULL, ?)",
+          "INSERT INTO letters (id, outbox_id, deliver_at, created_at, opened_at, recalled_at, draft, max_opens, open_count, expires_at) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, ?)",
         )
-        .bind(id, outbox, deliverAt, now.toISOString(), JSON.stringify(draftOf(input)))
+        .bind(id, outbox, deliverAt, now.toISOString(), JSON.stringify(draftOf(input)), maxOpens, expiresAt)
         .run();
       const letter = await findById(id);
       if (!letter) throw new Error("letter vanished right after insert");
@@ -121,11 +144,36 @@ export function createLetterRepository(db: D1Like): LetterRepository {
       if (!letter) return { ok: false, reason: "not-found" };
       if (letter.recalledAt) return { ok: false, reason: "recalled" };
       if (new Date(letter.deliverAt).getTime() > now.getTime()) return { ok: false, reason: "not-delivered" };
-      // Conditional update keeps the first opening even under concurrent calls.
-      await db
-        .prepare("UPDATE letters SET opened_at = ? WHERE id = ? AND opened_at IS NULL AND recalled_at IS NULL")
-        .bind(now.toISOString(), id)
+      if (letter.expiresAt && new Date(letter.expiresAt).getTime() <= now.getTime()) {
+        return { ok: false, reason: "expired" };
+      }
+      if (letter.maxOpens !== null && letter.openCount >= letter.maxOpens) {
+        return { ok: false, reason: "limit-reached" };
+      }
+
+      // The limit, expiry, delivery and recall checks are part of the update itself.
+      // Concurrent opens therefore cannot exceed max_opens.
+      const update = await db
+        .prepare(
+          "UPDATE letters SET opened_at = COALESCE(opened_at, ?), open_count = open_count + 1 WHERE id = ? AND recalled_at IS NULL AND deliver_at <= ? AND (expires_at IS NULL OR expires_at > ?) AND (max_opens IS NULL OR open_count < max_opens)",
+        )
+        .bind(now.toISOString(), id, now.toISOString(), now.toISOString())
         .run();
+
+      if (update.meta.changes === 0) {
+        const latest = await findById(id);
+        if (!latest) return { ok: false, reason: "not-found" };
+        if (latest.recalledAt) return { ok: false, reason: "recalled" };
+        if (new Date(latest.deliverAt).getTime() > now.getTime()) return { ok: false, reason: "not-delivered" };
+        if (latest.expiresAt && new Date(latest.expiresAt).getTime() <= now.getTime()) {
+          return { ok: false, reason: "expired" };
+        }
+        if (latest.maxOpens !== null && latest.openCount >= latest.maxOpens) {
+          return { ok: false, reason: "limit-reached" };
+        }
+        return { ok: false, reason: "not-found" };
+      }
+
       const updated = await findById(id);
       return updated ? { ok: true, letter: updated } : { ok: false, reason: "not-found" };
     },
@@ -135,8 +183,7 @@ export function createLetterRepository(db: D1Like): LetterRepository {
       if (!letter) return { ok: false, reason: "not-found" };
       if (letter.outboxId !== outboxId) return { ok: false, reason: "forbidden" };
 
-      // Make the delivery/open checks part of the write itself. This prevents a
-      // concurrent delivery or opening request from being overwritten by recall.
+      // Delivery and first-open checks are part of the write itself.
       const update = await db
         .prepare(
           "UPDATE letters SET recalled_at = ? WHERE id = ? AND outbox_id = ? AND recalled_at IS NULL AND opened_at IS NULL AND deliver_at > ?",
