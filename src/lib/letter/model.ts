@@ -49,6 +49,10 @@ export const LIMITS = {
   maxScale: 3,
 } as const;
 
+/** Available sender-selected access limits. Null means unlimited. */
+export type MaxOpenCount = 1 | 3 | 5 | 10 | null;
+export type ExpiryDays = 1 | 7 | 30 | 90 | null;
+
 /** Where an element sits on its face; x/y are 0..1 of the face's size. */
 export interface Placement {
   face: Face;
@@ -81,7 +85,7 @@ export interface LetterDraft {
   audioName: string | null;
 }
 
-/** A sent letter as stored. `outboxId` is the sender's secret. */
+/** A sent letter as stored. outboxId is the sender's secret. */
 export interface Letter extends LetterDraft {
   id: string;
   outboxId: string;
@@ -89,9 +93,18 @@ export interface Letter extends LetterDraft {
   createdAt: string;
   openedAt: string | null;
   recalledAt: string | null;
+  openCount: number;
+  maxOpens: MaxOpenCount;
+  expiresAt: string | null;
 }
 
-export type LetterStatus = "in-transit" | "delivered" | "opened" | "recalled";
+export type LetterStatus =
+  | "in-transit"
+  | "delivered"
+  | "opened"
+  | "recalled"
+  | "limit-reached"
+  | "expired";
 
 export type DeliveryChoice =
   | { kind: "now" }
@@ -99,7 +112,7 @@ export type DeliveryChoice =
   | { kind: "christmas" }
   | { kind: "date"; date: string }; // YYYY-MM-DD, sender's local calendar
 
-/** What a recipient may see; `content` only once the letter has arrived. */
+/** What a recipient may see. Card content is returned only by a successful open action. */
 export interface PublicLetter {
   id: string;
   status: LetterStatus;
@@ -107,6 +120,9 @@ export interface PublicLetter {
   envelopeColor: EnvelopeColor;
   seal: Seal;
   deliverAt: string;
+  openCount: number;
+  maxOpens: MaxOpenCount;
+  expiresAt: string | null;
   content: {
     templateId: CardTemplateId;
     paper: PaperStock;
@@ -123,5 +139,8 @@ export interface OutboxEntry {
   createdAt: string;
   deliverAt: string;
   openedAt: string | null;
+  openCount: number;
+  maxOpens: MaxOpenCount;
+  expiresAt: string | null;
   status: LetterStatus;
 }

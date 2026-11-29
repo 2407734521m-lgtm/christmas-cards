@@ -9,7 +9,9 @@ export async function GET(_request: Request, { params }: Context): Promise<Respo
     const { id } = await params;
     const letter = await (await getLetterRepository()).findById(id);
     if (!letter) return fail("找不到这封信", 404);
-    return ok(toPublicLetter(letter, new Date()));
+    const response = ok(toPublicLetter(letter, new Date()));
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
   } catch (error) {
     return toErrorResponse(error, "GET /api/letters/:id");
   }

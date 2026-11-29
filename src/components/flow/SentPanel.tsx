@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Check, Copy, Inbox, Share2 } from "lucide-react";
 import { Toast, useToast } from "@/components/Toast";
 import { track } from "@/lib/analytics/track";
+import type { ExpiryDays, MaxOpenCount } from "@/lib/letter/model";
 import { copyText } from "@/lib/client/clipboard";
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   outboxUrl: string;
   recipientName: string;
   deliverAt: string;
+  maxOpens: MaxOpenCount;
+  expiresInDays: ExpiryDays;
   onDuplicate(): void;
   onNew(): void;
 }
@@ -45,6 +48,9 @@ export function SentPanel(props: Props) {
       <div>
         <h2 className="text-lg font-semibold text-stone-900">寄给 {props.recipientName} 的信已经寄出</h2>
         <p className="mt-1 text-sm text-stone-500">{formatDelivery(props.deliverAt)}。把下面的链接发给 {props.recipientName}。</p>
+        <p className="mt-1 text-xs text-stone-500">
+          查看规则：{props.maxOpens === null ? "不限次数" : `最多打开 ${props.maxOpens} 次`} · {props.expiresInDays === null ? "不过期" : `送达后 ${props.expiresInDays} 天到期`}
+        </p>
       </div>
       <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2">
         <input ref={linkField} readOnly value={props.letterUrl} className="min-w-0 flex-1 bg-transparent px-2 text-xs text-stone-700 outline-none" aria-label="信件链接" />
