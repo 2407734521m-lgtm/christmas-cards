@@ -212,6 +212,8 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
               outboxUrl={`${window.location.origin}/outbox/${sent.outboxId}`}
               recipientName={sent.recipientName}
               deliverAt={sent.deliverAt}
+              maxOpens={maxOpens}
+              expiresInDays={expiresInDays}
               onDuplicate={() => restart(duplicateDraft(draft))}
               onNew={() => {
                 clearDraft(window.localStorage);
