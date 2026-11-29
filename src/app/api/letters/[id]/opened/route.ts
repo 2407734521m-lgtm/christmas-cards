@@ -29,7 +29,9 @@ export async function POST(request: Request, { params }: Context): Promise<Respo
       const [message, status] = REFUSALS[result.reason];
       return fail(message, status);
     }
-    return ok(toPublicLetter(result.letter, now, true));
+    const response = ok(toPublicLetter(result.letter, now, true));
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
   } catch (error) {
     return toErrorResponse(error, "POST /api/letters/:id/opened");
   }
