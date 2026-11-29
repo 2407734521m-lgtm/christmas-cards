@@ -173,6 +173,9 @@ function letter(over: Partial<Letter> = {}): Letter {
     createdAt: "2026-12-10T04:00:00.000Z",
     openedAt: null,
     recalledAt: null,
+    openCount: 0,
+    maxOpens: null,
+    expiresAt: null,
     ...over,
   };
 }
@@ -203,8 +206,14 @@ describe("toPublicLetter", () => {
     expect(JSON.stringify(view)).not.toContain("Merry Christmas");
   });
 
-  it("includes the card content after delivery", () => {
+  it("still hides the card content after delivery until an open is authorized", () => {
     const view = toPublicLetter(letter(), new Date("2026-12-24T00:00:00Z"));
+    expect(view.status).toBe("delivered");
+    expect(view.content).toBeNull();
+  });
+
+  it("includes the card content only in a successful open response", () => {
+    const view = toPublicLetter(letter({ openCount: 1, openedAt: "2026-12-24T00:00:00Z" }), new Date("2026-12-24T00:00:00Z"), true);
     expect(view.content?.elements).toHaveLength(2);
   });
 
