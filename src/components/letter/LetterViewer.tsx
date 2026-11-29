@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_TEMPLATE_ID } from "@/lib/templates";
 import { Music, VolumeX } from "lucide-react";
 import { ChristmasCard3D } from "@/components/ChristmasCard3D";
@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics/track";
 import { lettersApi } from "@/lib/client/lettersApi";
 import { hideChristmasLoading } from "@/lib/loadingVeil";
 import type { PublicLetter } from "@/lib/letter/model";
-import { shouldRecordOpening, viewerStage } from "@/lib/letter/viewer";
+import { viewerStage } from "@/lib/letter/viewer";
 import { useLetterMusic } from "./useLetterMusic";
 
 /** Longest wait we arm a timer for; beyond it the page simply asks on reload. */
@@ -33,6 +33,10 @@ export function LetterViewer({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   /** The card has drawn itself under the envelope: the envelope can go. */
   const [cardReady, setCardReady] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [openingError, setOpeningError] = useState<string | null>(null);
+  const openingRef = useRef(false);
+  const openRequestId = useRef<string | null>(null);
   const music = useLetterMusic(letter?.content?.audioUrl);
 
   const load = useCallback(() => {
@@ -41,12 +45,31 @@ export function LetterViewer({ id }: { id: string }) {
       .then((l) => {
         setLetter(l);
         setNow(new Date());
-        // A letter already opened in an earlier visit goes straight to the card.
-        if (l.status === "opened") setBroken(true);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "这封信打不开"));
   }, [id]);
   useEffect(load, [load]);
+
+  const openLetter = useCallback(async () => {
+    if (openingRef.current) return;
+    openingRef.current = true;
+    setOpening(true);
+    setOpeningError(null);
+    openRequestId.current ??= crypto.randomUUID();
+    try {
+      const openedLetter = await lettersApi.markOpened(id, openRequestId.current);
+      setLetter(openedLetter);
+      setNow(new Date());
+      track("letter_opened");
+    } catch (e) {
+      setOpeningError(e instanceof Error ? e.message : "打开失败，请重试");
+      // Refresh status so an exhausted or expired link immediately shows its final state.
+      lettersApi.getLetter(id).then(setLetter).catch(() => undefined);
+    } finally {
+      openingRef.current = false;
+      setOpening(false);
+    }
+  }, [id]);
 
   const stage = letter ? viewerStage(letter, now, broken) : null;
 
@@ -65,15 +88,13 @@ export function LetterViewer({ id }: { id: string }) {
   const onOpened = () => {
     setBroken(true);
     setBrokeHere(true);
-    if (shouldRecordOpening(window.sessionStorage, id)) {
-      lettersApi.markOpened(id).catch(() => undefined); // best effort: the card is already showing
-      track("letter_opened");
-    }
   };
 
   if (error) return <Notice title="这封信找不到了" body={error} />;
   if (!letter || !stage || stage === "refetch") return <Notice title="" body="正在取信…" />;
   if (stage === "recalled") return <Notice title="这封信被寄件人收回了" body="也许他们想再写得好一点。" />;
+  if (stage === "limit-reached") return <Notice title="这封信已达到打开次数上限" body="寄件人设置的查看次数已经用完，无法再次打开。" />;
+  if (stage === "expired") return <Notice title="这封信已超过有效期" body="这封信的查看期限已经结束，原链接不再提供正文。" />;
 
   const content = letter.content;
   return (
@@ -91,7 +112,10 @@ export function LetterViewer({ id }: { id: string }) {
             paper={content?.paper}
             deliverLabel={stage === "transit" ? deliverLabelFor(letter.deliverAt) : null}
             // The tap that breaks the seal is the gesture that may start the music.
-            onBreak={music.start}
+            onBreak={() => {
+              music.start();
+              void openLetter();
+            }}
             onOpened={onOpened}
             // The recipient meets the envelope first: it, not the card, lifts the loading veil.
             onFirstFrame={hideChristmasLoading}
@@ -131,6 +155,15 @@ export function LetterViewer({ id }: { id: string }) {
           )}
         </>
       )}
+      {openingError && !content && (
+        <div className="absolute inset-x-5 bottom-16 z-30 mx-auto max-w-sm rounded-xl bg-white/95 px-4 py-3 text-center shadow-lg ring-1 ring-stone-200/70 backdrop-blur">
+          <p className="text-xs text-red-700" role="alert">{openingError}</p>
+          <button type="button" onClick={() => void openLetter()} disabled={opening} className="mt-2 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+            {opening ? "正在重试…" : "重试打开"}
+          </button>
+        </div>
+      )}
+      {opening && !content && <p className="pointer-events-none absolute inset-x-0 top-5 z-30 text-center text-xs text-stone-500">正在验证打开次数…</p>}
       {content?.audioUrl && <audio ref={music.audio} src={content.audioUrl} loop preload="auto" />}
     </main>
   );
