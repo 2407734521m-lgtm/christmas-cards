@@ -47,8 +47,8 @@ export function createLettersApi(fetchImpl: FetchLike = (input, init) => fetch(i
     getLetter(id: string): Promise<PublicLetter> {
       return call(fetchImpl, `/api/letters/${encodeURIComponent(id)}`);
     },
-    markOpened(id: string): Promise<PublicLetter> {
-      return call(fetchImpl, `/api/letters/${encodeURIComponent(id)}/opened`, { method: "POST" });
+    markOpened(id: string, requestId: string): Promise<PublicLetter> {
+      return call(fetchImpl, `/api/letters/${encodeURIComponent(id)}/opened`, json({ requestId }));
     },
     getOutbox(outboxId: string): Promise<{ letters: OutboxEntry[] }> {
       return call(fetchImpl, `/api/outbox/${encodeURIComponent(outboxId)}`);
