@@ -53,6 +53,7 @@ jobs:
         run: |
           cp wrangler.jsonc.example wrangler.jsonc
           sed -i 's/replace-with-your-d1-database-id/311cf1df-2ad0-4351-9ebb-bb2843bca817/' wrangler.jsonc
+          sed -i 's/replace-with-your-kv-namespace-id/602e6cfba08f4da58d4a79f4bdc93a80/' wrangler.jsonc
           sed -i 's/cards.example.com/cards.qianzhi.pw/' wrangler.jsonc
 
       - name: Build Cloudflare Worker
