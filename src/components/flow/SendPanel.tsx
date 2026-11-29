@@ -80,7 +80,7 @@ export function SendPanel({
 }: Props) {
   const today = new Date().toLocaleDateString("en-CA");
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-col gap-4 p-6">
+    <div className="mx-auto flex max-h-[60dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto p-6 lg:max-h-full">
       <div>
         <h2 className="text-base font-semibold text-stone-900">寄给 {recipientName || "…"}</h2>
         <p className="mt-1 text-xs text-stone-500">信封已经封好。选好什么时候送到，以及收件人可以查看多久、多少次。</p>
