@@ -124,6 +124,12 @@ function buildCard(coverSrc: string, paper: PaperStock) {
  * the wax; the recipient breaks it and the card slides back out.
  */
 export function EnvelopeScene({ mode, envelopeColor, seal, coverSrc, paper = "cold-press", deliverLabel = null, startSealed = false, onSealed, onBreak, onOpened, onFirstFrame }: Props) {
+  // The seal arrives as a fresh object on every letter refetch (a new JSON
+  // parse), so the scene must key on its fields, not the object: a new
+  // identity would rebuild the whole scene mid-break and the letter would
+  // never open.
+  const sealColor = seal.color;
+  const sealStamp = seal.stamp;
   const host = useRef<HTMLDivElement | null>(null);
   const press = useRef<(kind: "down" | "up") => void>(() => {});
   const callbacks = useRef({ onSealed, onBreak, onOpened, onFirstFrame });
@@ -160,7 +166,7 @@ export function EnvelopeScene({ mode, envelopeColor, seal, coverSrc, paper = "co
     let wax: ReturnType<typeof buildWaxSeal> | null = null;
     const ensureWax = () => {
       if (wax) return wax;
-      wax = buildWaxSeal(seal);
+      wax = buildWaxSeal({ color: sealColor, stamp: sealStamp });
       wax.group.position.copy(envelope.sealAt);
       envelope.group.add(wax.group);
       return wax;
@@ -342,7 +348,7 @@ export function EnvelopeScene({ mode, envelopeColor, seal, coverSrc, paper = "co
       renderer.domElement.remove();
       press.current = () => {};
     };
-  }, [mode, envelopeColor, seal, coverSrc, paper, deliverLabel]);
+  }, [mode, envelopeColor, sealColor, sealStamp, coverSrc, paper, deliverLabel]);
 
   return (
     <div
