@@ -60,7 +60,7 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
     try {
       await lettersApi.recall(id, outboxId);
       setLetters((current) => current?.map((letter) =>
-        letter.id === id ? { ...letter, status: "recalled" } : letter
+        letter.id === id ? { ...letter, status: "recalled" as const } : letter
       ) ?? current);
       setConfirmRecallId(null);
       show({ tone: "ok", text: "信件已成功撤回" });
