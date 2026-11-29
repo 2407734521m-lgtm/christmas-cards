@@ -12,6 +12,8 @@ const base: PublicLetter = {
   openCount: 0,
   maxOpens: null,
   expiresAt: null,
+  templateId: "winter-moonlight",
+  paper: "cold-press",
   content: null,
 };
 const content = { templateId: "winter-moonlight" as const, paper: "cold-press" as const, elements: [], audioUrl: null, audioName: null };

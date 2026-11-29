@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_TEMPLATE_ID } from "@/lib/templates";
 import { Music, VolumeX } from "lucide-react";
 import { ChristmasCard3D } from "@/components/ChristmasCard3D";
 import { EnvelopeScene } from "@/components/envelope/EnvelopeScene";
@@ -144,8 +143,8 @@ export function LetterViewer({ id }: { id: string }) {
             mode={stage === "transit" ? "transit" : "open"}
             envelopeColor={letter.envelopeColor}
             seal={letter.seal}
-            coverSrc={CARD_ASSETS[content?.templateId ?? DEFAULT_TEMPLATE_ID].coverSrc}
-            paper={content?.paper}
+            coverSrc={CARD_ASSETS[letter.templateId].coverSrc}
+            paper={letter.paper}
             deliverLabel={stage === "transit" ? deliverLabelFor(letter.deliverAt) : null}
             // The tap that breaks the seal is the gesture that may start the music.
             onBreak={() => {

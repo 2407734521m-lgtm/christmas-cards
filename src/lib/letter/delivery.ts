@@ -68,6 +68,8 @@ export function toPublicLetter(letter: Letter, now: Date, includeContent = false
     openCount: letter.openCount,
     maxOpens: letter.maxOpens,
     expiresAt: letter.expiresAt,
+    templateId: letter.templateId,
+    paper: letter.paper,
     content: includeContent
       ? {
           templateId: letter.templateId,

@@ -217,6 +217,13 @@ describe("toPublicLetter", () => {
     expect(view.content?.elements).toHaveLength(2);
   });
 
+  it("exposes the card design before the open, so the envelope never swaps cover mid-break", () => {
+    const view = toPublicLetter(letter(), new Date("2026-12-24T00:00:00Z"));
+    expect(view.templateId).toBe("winter-moonlight");
+    expect(view.paper).toBe("cold-press");
+    expect(view.content).toBeNull();
+  });
+
   it("never exposes the outbox secret", () => {
     const view = toPublicLetter(letter(), new Date("2026-12-24T00:00:00Z"));
     expect(JSON.stringify(view)).not.toContain("secret-outbox");

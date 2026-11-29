@@ -133,6 +133,14 @@ export interface PublicLetter {
   openCount: number;
   maxOpens: MaxOpenCount;
   expiresAt: string | null;
+  /**
+   * The card design, visible before the open: the envelope scene needs the
+   * real cover and paper from the first fetch, so neither changes when the
+   * successful open returns the content. A changing cover or paper remounts
+   * the envelope scene mid-break and the letter never opens.
+   */
+  templateId: CardTemplateId;
+  paper: PaperStock;
   content: {
     templateId: CardTemplateId;
     paper: PaperStock;
