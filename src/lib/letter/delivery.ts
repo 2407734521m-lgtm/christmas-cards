@@ -2,13 +2,11 @@ import type { DeliveryChoice, Letter, LetterStatus, PublicLetter } from "./model
 
 const MINUTE = 60_000;
 
-/** Local calendar date (YYYY-MM-DD parts) of `now` for a getTimezoneOffset() value. */
 function localParts(now: Date, tzOffsetMinutes: number): { y: number; m: number; d: number } {
   const local = new Date(now.getTime() - tzOffsetMinutes * MINUTE);
   return { y: local.getUTCFullYear(), m: local.getUTCMonth() + 1, d: local.getUTCDate() };
 }
 
-/** UTC instant of local midnight on y-m-d. */
 function localMidnight(y: number, m: number, d: number, tzOffsetMinutes: number): Date {
   return new Date(Date.UTC(y, m - 1, d) + tzOffsetMinutes * MINUTE);
 }
@@ -21,8 +19,7 @@ function nextAnnual(month: number, day: number, now: Date, tz: number): Date {
 
 /**
  * When a letter arrives: at 00:00 of the chosen day in the sender's own
- * timezone (spec §4.6). `tzOffsetMinutes` is Date#getTimezoneOffset().
- * A custom date of today delivers at once; a past date is refused.
+ * timezone. A custom date of today delivers at once; a past date is refused.
  */
 export function resolveDeliverAt(choice: DeliveryChoice, now: Date, tzOffsetMinutes: number): string {
   switch (choice.kind) {
@@ -48,14 +45,18 @@ export function resolveDeliverAt(choice: DeliveryChoice, now: Date, tzOffsetMinu
 
 export function letterStatus(letter: Letter, now: Date): LetterStatus {
   if (letter.recalledAt) return "recalled";
+  if (letter.expiresAt && new Date(letter.expiresAt).getTime() <= now.getTime()) return "expired";
+  if (letter.maxOpens !== null && letter.openCount >= letter.maxOpens) return "limit-reached";
   if (letter.openedAt) return "opened";
   return new Date(letter.deliverAt).getTime() <= now.getTime() ? "delivered" : "in-transit";
 }
 
-/** The recipient's view: content only after arrival, never the outbox secret. */
-export function toPublicLetter(letter: Letter, now: Date): PublicLetter {
-  const status = letterStatus(letter, now);
-  const arrived = status === "delivered" || status === "opened";
+/**
+ * GET only returns envelope/status metadata. The card body is returned only
+ * to the successful POST /opened request after its quota has been atomically consumed.
+ */
+export function toPublicLetter(letter: Letter, now: Date, includeContent = false): PublicLetter {
+  const status: LetterStatus = includeContent ? "opened" : letterStatus(letter, now);
   const recalled = status === "recalled";
   return {
     id: letter.id,
@@ -64,7 +65,10 @@ export function toPublicLetter(letter: Letter, now: Date): PublicLetter {
     envelopeColor: letter.envelopeColor,
     seal: letter.seal,
     deliverAt: letter.deliverAt,
-    content: arrived
+    openCount: letter.openCount,
+    maxOpens: letter.maxOpens,
+    expiresAt: letter.expiresAt,
+    content: includeContent
       ? {
           templateId: letter.templateId,
           paper: letter.paper,
