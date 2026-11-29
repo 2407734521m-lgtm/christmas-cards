@@ -129,3 +129,86 @@ describe("letter repository", () => {
     expect(await repo.markOpened(letter.id, "request-recalled-001", AFTER)).toEqual({ ok: false, reason: "recalled" });
   });
 });
+
+describe("open counting + admin", () => {
+  it("stamps lastOpenedAt on every counted opening, keeps the first opened_at", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
+    const first = await repo.markOpened(letter.id, "request-count-0001", AFTER);
+    const retry = await repo.markOpened(letter.id, "request-count-0001", new Date(AFTER.getTime() + 60_000));
+    const second = await repo.markOpened(letter.id, "request-count-0002", new Date(AFTER.getTime() + 120_000));
+    expect(first.ok && first.letter.openCount).toBe(1);
+    expect(first.ok && first.letter.lastOpenedAt).toBe(AFTER.toISOString());
+    expect(retry.ok && retry.letter.openCount).toBe(1);
+    expect(second.ok && second.letter.openCount).toBe(2);
+    expect(second.ok && second.letter.openedAt).toBe(AFTER.toISOString());
+    expect(second.ok && second.letter.lastOpenedAt).toBe(new Date(AFTER.getTime() + 120_000).toISOString());
+  });
+
+  it("starts every letter at zero opens", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
+    expect(letter.openCount).toBe(0);
+    expect(letter.lastOpenedAt).toBeNull();
+  });
+
+  it("lists, searches and filters letters for the admin", async () => {
+    const a = await repo.create({ ...draft, recipientName: "阿树", deliverAt: DELIVER }, null, T0);
+    await repo.create({ ...draft, recipientName: "小满", deliverAt: DELIVER }, null, new Date(T0.getTime() + 1000));
+    await repo.markOpened(a.id, "request-admin-0001", AFTER);
+    const all = await repo.adminList({ limit: 10, offset: 0 });
+    expect(all.total).toBe(2);
+    const found = await repo.adminList({ search: "阿树", limit: 10, offset: 0 });
+    expect(found.total).toBe(1);
+    expect(found.letters[0].recipientName).toBe("阿树");
+    const opened = await repo.adminList({ status: "opened", limit: 10, offset: 0 });
+    expect(opened.total).toBe(1);
+    const unopened = await repo.adminList({ status: "unopened", limit: 10, offset: 0 });
+    expect(unopened.total).toBe(1);
+    const page = await repo.adminList({ limit: 1, offset: 1 });
+    expect(page.letters).toHaveLength(1);
+    expect(page.total).toBe(2);
+  });
+
+  it("deletes a letter and reports a miss for an unknown id", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
+    expect(await repo.adminDelete(letter.id)).toBe(true);
+    expect(await repo.findById(letter.id)).toBeNull();
+    expect(await repo.adminDelete("nope")).toBe(false);
+  });
+
+  it("lets the admin recall a letter in transit, but not an opened one", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
+    const recalled = await repo.adminRecall(letter.id, BEFORE);
+    expect(recalled.ok && recalled.letter.recalledAt).toBe(BEFORE.toISOString());
+    const opened = await repo.create({ ...draft, recipientName: "小满", deliverAt: DELIVER }, null, T0);
+    await repo.markOpened(opened.id, "request-admin-0002", AFTER);
+    expect(await repo.adminRecall(opened.id, AFTER)).toEqual({ ok: false, reason: "opened" });
+  });
+
+  it("computes overview stats and the open rate", async () => {
+    // deliverAt clamps to the creation time, so open after that.
+    const a = await repo.create({ ...draft, deliverAt: DELIVER }, null, new Date("2026-12-24T01:00:00.000Z"));
+    await repo.create({ ...draft, recipientName: "小满", deliverAt: "2026-12-25T16:00:00.000Z" }, null, new Date("2026-12-24T02:00:00.000Z"));
+    await repo.markOpened(a.id, "request-admin-0003", new Date("2026-12-24T03:00:00.000Z"));
+    const stats = await repo.adminStats(new Date("2026-12-24T12:00:00.000Z"));
+    expect(stats.total).toBe(2);
+    expect(stats.today).toBe(2);
+    expect(stats.delivered).toBe(1);
+    expect(stats.opened).toBe(1);
+    expect(stats.openRate).toBe(1);
+  });
+
+  it("groups letters by delivery date and ranks songs", async () => {
+    await repo.create({ ...draft, audioName: "天空之城", deliverAt: DELIVER }, null, T0);
+    await repo.create({ ...draft, recipientName: "小满", audioName: "天空之城", deliverAt: DELIVER }, null, T0);
+    await repo.create({ ...draft, recipientName: "阿月", audioName: "卡农", deliverAt: "2026-12-25T16:00:00.000Z" }, null, T0);
+    const days = await repo.adminCalendar();
+    expect(days.map((d) => [d.date, d.count])).toEqual([
+      ["2026-12-25", 1],
+      ["2026-12-23", 2],
+    ]);
+    expect(await repo.adminTopSongs(10)).toEqual([
+      { name: "天空之城", count: 2 },
+      { name: "卡农", count: 1 },
+    ]);
+  });
+});

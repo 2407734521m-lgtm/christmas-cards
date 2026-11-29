@@ -1,6 +1,6 @@
 import path from "node:path";
 import { mkdirSync } from "node:fs";
-import { createLetterRepository, LETTERS_SCHEMA_SQL, type LetterRepository } from "@/lib/letter/repository";
+import { createLetterRepository, LETTER_OPEN_TRIGGER_SQL, LETTERS_SCHEMA_SQL, type LetterRepository } from "@/lib/letter/repository";
 import { cloudflareBindings } from "./cloudflare";
 
 let override: LetterRepository | null = null;
@@ -29,9 +29,15 @@ async function openLocal(): Promise<LetterRepository> {
   if (!columns.has("max_opens")) await db.exec("ALTER TABLE letters ADD COLUMN max_opens INTEGER");
   if (!columns.has("open_count")) await db.exec("ALTER TABLE letters ADD COLUMN open_count INTEGER NOT NULL DEFAULT 0");
   if (!columns.has("expires_at")) await db.exec("ALTER TABLE letters ADD COLUMN expires_at TEXT");
+  if (!columns.has("last_opened_at")) await db.exec("ALTER TABLE letters ADD COLUMN last_opened_at TEXT");
 
   await db.exec("UPDATE letters SET open_count = 1 WHERE opened_at IS NOT NULL AND open_count = 0");
+  await db.exec("UPDATE letters SET last_opened_at = opened_at WHERE opened_at IS NOT NULL AND last_opened_at IS NULL");
   await db.exec(LETTERS_SCHEMA_SQL);
+  // Databases created before migration 0003 keep the old trigger, which
+  // never stamps last_opened_at: refresh it to the current definition.
+  await db.exec("DROP TRIGGER IF EXISTS letter_open_attempts_increment");
+  await db.exec(LETTER_OPEN_TRIGGER_SQL);
   return createLetterRepository(db);
 }
 

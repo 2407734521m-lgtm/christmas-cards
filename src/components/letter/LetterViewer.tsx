@@ -5,8 +5,10 @@ import { DEFAULT_TEMPLATE_ID } from "@/lib/templates";
 import { Music, VolumeX } from "lucide-react";
 import { ChristmasCard3D } from "@/components/ChristmasCard3D";
 import { EnvelopeScene } from "@/components/envelope/EnvelopeScene";
+import { SharePosterButton } from "@/components/share/SharePoster";
 import { CARD_ASSETS } from "@/lib/cardAssets";
 import { track } from "@/lib/analytics/track";
+import { ClickTracker } from "@/lib/analytics/clickClient";
 import { lettersApi } from "@/lib/client/lettersApi";
 import { hideChristmasLoading } from "@/lib/loadingVeil";
 import type { PublicLetter } from "@/lib/letter/model";
@@ -130,8 +132,11 @@ export function LetterViewer({ id }: { id: string }) {
   }
 
   const content = letter.content;
+  const bodyText = content?.elements.find((e) => e.kind === "text" && e.slot === "body") ?? content?.elements.find((e) => e.kind === "text");
+  const greeting = bodyText?.kind === "text" ? bodyText.text : null;
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#fbfaf9] select-none">
+      <ClickTracker />
       {/* Each visit starts at the envelope; the server grants the card only after a counted open. */}
       {(stage !== "card" || !content || (brokeHere && !cardReady)) && (
         <div className="absolute inset-0 z-10">
@@ -178,11 +183,15 @@ export function LetterViewer({ id }: { id: string }) {
               aria-label={music.playing ? "关闭音乐" : "播放音乐"}
               aria-pressed={music.playing}
               onClick={music.toggle}
+              data-track="toggle_letter_music"
               className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-stone-700 shadow-sm ring-1 ring-stone-200/70 backdrop-blur transition hover:bg-white"
             >
               {music.playing ? <Music className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px] text-stone-400" />}
             </button>
           )}
+          <div className="absolute bottom-5 right-4 z-20 rounded-full bg-white/90 px-2 py-1 shadow-sm ring-1 ring-stone-200/70 backdrop-blur">
+            <SharePosterButton templateId={content.templateId} recipientName={letter.recipientName} greeting={greeting} />
+          </div>
         </>
       )}
       {openingError && !content && (
