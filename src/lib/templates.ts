@@ -5,7 +5,7 @@ import { ACTIVE_TEMPLATE_IDS } from "./types";
 export const CARD_TEMPLATES: CardTemplate[] = [
   {
     id: "winter-moonlight",
-    name: "",
+    name: "冬夜月光",
     subtitle: "",
     accentColor: "#b8954f",
     paperTint: "#f3ede3",
@@ -14,7 +14,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "forest-letter",
-    name: "",
+    name: "森林来信",
     subtitle: "",
     accentColor: "#5b7561",
     paperTint: "#dde4da",
@@ -23,7 +23,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "gift-atelier",
-    name: "",
+    name: "礼物工坊",
     subtitle: "",
     accentColor: "#8b3232",
     paperTint: "#f4ece4",
@@ -32,7 +32,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "snow-town",
-    name: "",
+    name: "雪夜小镇",
     subtitle: "",
     accentColor: "#32445c",
     paperTint: "#eef2f6",
@@ -41,7 +41,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "candlelight-noel",
-    name: "",
+    name: "烛光窗",
     subtitle: "",
     accentColor: "#8b5a2b",
     paperTint: "#f6ead6",
@@ -50,7 +50,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "reindeer-flight",
-    name: "",
+    name: "驯鹿飞月",
     subtitle: "",
     accentColor: "#3a4a6b",
     paperTint: "#e6ebf2",
@@ -59,7 +59,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "aurora-night",
-    name: "",
+    name: "极光之夜",
     subtitle: "",
     accentColor: "#2e6b6b",
     paperTint: "#e2ebe8",
@@ -68,7 +68,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
   {
     id: "gingerbread-house",
-    name: "",
+    name: "姜饼屋",
     subtitle: "",
     accentColor: "#9c5a2e",
     paperTint: "#f3e6d4",
