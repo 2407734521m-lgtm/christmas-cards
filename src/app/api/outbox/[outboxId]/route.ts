@@ -18,9 +18,14 @@ export async function GET(_request: Request, { params }: Context): Promise<Respo
       createdAt: l.createdAt,
       deliverAt: l.deliverAt,
       openedAt: l.openedAt,
+      openCount: l.openCount,
+      maxOpens: l.maxOpens,
+      expiresAt: l.expiresAt,
       status: letterStatus(l, now),
     }));
-    return ok({ letters: entries });
+    const response = ok({ letters: entries });
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
   } catch (error) {
     return toErrorResponse(error, "GET /api/outbox/:outboxId");
   }
