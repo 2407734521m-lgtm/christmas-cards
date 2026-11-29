@@ -78,8 +78,11 @@ export function LetterViewer({ id }: { id: string }) {
       setNow(new Date());
       track("letter_opened");
     } catch (e) {
-      setOpeningError(e instanceof Error ? e.message : "打开失败，请重试");
-      // Refresh status so an exhausted or expired link immediately shows its final state.
+      const message = e instanceof Error ? e.message : "打开失败，请重试";
+      const finalRefusal = /找不到这封信|这封信还在路上|这封信已被寄件人撤回|这封信已达到打开次数上限|这封信已超过有效期/.test(message);
+      // Definitive server refusals should show the final state, not an endless retry button.
+      // Network/5xx uncertainty keeps this request id so retry remains idempotent.
+      setOpeningError(finalRefusal ? null : message);
       lettersApi.getLetter(id).then(setLetter).catch(() => undefined);
     } finally {
       openingRef.current = false;
