@@ -1,9 +1,7 @@
 name: Deploy production
 
 on:
-  workflow_run:
-    workflows: ["Validate"]
-    types: [completed]
+  push:
     branches: [main]
 
 permissions:
@@ -15,7 +13,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -29,10 +26,8 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout validated main commit
+      - name: Checkout main
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -48,6 +43,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Unit tests
+        run: pnpm test
+
+      - name: TypeScript
+        run: pnpm exec tsc --noEmit
+
       - name: Prepare production Wrangler config
         run: |
           cp wrangler.jsonc.example wrangler.jsonc
@@ -62,3 +63,7 @@ jobs:
 
       - name: Deploy Worker
         run: pnpm exec opennextjs-cloudflare deploy
+
+      - name: Verify public site
+        run: |
+          curl --fail --silent --show-error --max-time 30 https://cards.qianzhi.pw/ >/dev/null
