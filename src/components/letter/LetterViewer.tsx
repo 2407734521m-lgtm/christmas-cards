@@ -99,9 +99,7 @@ export function LetterViewer({ id }: { id: string }) {
   const content = letter.content;
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#fbfaf9] select-none">
-      {/* The envelope: until the seal is broken, and right after breaking it until the
-          card underneath has drawn. A letter opened on an earlier visit goes straight to
-          the card (the loading veil covers its first moment), with no envelope first. */}
+      {/* Each visit starts at the envelope; the server grants the card only after a counted open. */}
       {(stage !== "card" || !content || (brokeHere && !cardReady)) && (
         <div className="absolute inset-0 z-10">
           <EnvelopeScene
@@ -137,8 +135,7 @@ export function LetterViewer({ id }: { id: string }) {
             onFirstFrame={() => {
               setCardReady(true);
               hideChristmasLoading();
-              // A letter opened on an earlier visit: try now; if the browser
-              // wants a gesture first, the first touch starts it.
+              // The opening gesture already attempted to start music; this is a safe fallback.
               if (!brokeHere) music.start();
             }}
           />
