@@ -16,6 +16,13 @@
       "database_id": "replace-with-your-d1-database-id",
       "migrations_dir": "migrations"
     }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "MUSIC_FILES",
+      // Replace with the id of your KV namespace for uploaded songs.
+      "id": "replace-with-your-kv-namespace-id"
+    }
   ]
   // Optional: add an R2 bucket and an AUDIO binding here when available.
   // Without it, uploads use the D1-backed chunk store.
