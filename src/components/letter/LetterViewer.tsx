@@ -16,6 +16,22 @@ import { useLetterMusic } from "./useLetterMusic";
 /** Longest wait we arm a timer for; beyond it the page simply asks on reload. */
 const MAX_TIMER_MS = 24 * 3600_000;
 
+function createOpenRequestId(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+  } catch {
+    // Fall through to a non-cryptographic idempotency key for older embedded browsers.
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
 function deliverLabelFor(deliverAt: string): string {
   const d = new Date(deliverAt);
   return `${d.getMonth() + 1}月${d.getDate()}日`;
@@ -55,7 +71,7 @@ export function LetterViewer({ id }: { id: string }) {
     openingRef.current = true;
     setOpening(true);
     setOpeningError(null);
-    openRequestId.current ??= crypto.randomUUID();
+    openRequestId.current ??= createOpenRequestId();
     try {
       const openedLetter = await lettersApi.markOpened(id, openRequestId.current);
       setLetter(openedLetter);
@@ -93,8 +109,22 @@ export function LetterViewer({ id }: { id: string }) {
   if (error) return <Notice title="这封信找不到了" body={error} />;
   if (!letter || !stage || stage === "refetch") return <Notice title="" body="正在取信…" />;
   if (stage === "recalled") return <Notice title="这封信被寄件人收回了" body="也许他们想再写得好一点。" />;
-  if (stage === "limit-reached") return <Notice title="这封信已达到打开次数上限" body="寄件人设置的查看次数已经用完，无法再次打开。" />;
-  if (stage === "expired") return <Notice title="这封信已超过有效期" body="这封信的查看期限已经结束，原链接不再提供正文。" />;
+  if (stage === "limit-reached" && !openingError) return <Notice title="这封信已达到打开次数上限" body="寄件人设置的查看次数已经用完，无法再次打开。" />;
+  if (stage === "expired" && !openingError) return <Notice title="这封信已超过有效期" body="这封信的查看期限已经结束，原链接不再提供正文。" />;
+  if ((stage === "limit-reached" || stage === "expired") && openingError) {
+    return (
+      <main className="flex h-dvh items-center justify-center bg-[#fbfaf9] px-6 text-center">
+        <div className="max-w-sm">
+          <h1 className="text-base font-semibold text-stone-900">这次打开没有收到确认</h1>
+          <p className="mt-2 text-sm text-stone-500">若刚才的请求已经成功，使用同一次请求重试不会再次扣减次数。</p>
+          <p className="mt-2 text-xs text-red-700" role="alert">{openingError}</p>
+          <button type="button" onClick={() => void openLetter()} disabled={opening} className="mt-4 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+            {opening ? "正在重试…" : "重试打开"}
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   const content = letter.content;
   return (
