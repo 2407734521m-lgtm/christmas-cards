@@ -23,7 +23,9 @@ export async function GET(_request: Request, { params }: Context): Promise<Respo
       expiresAt: l.expiresAt,
       status: letterStatus(l, now),
     }));
-    return ok({ letters: entries });
+    const response = ok({ letters: entries });
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
   } catch (error) {
     return toErrorResponse(error, "GET /api/outbox/:outboxId");
   }
