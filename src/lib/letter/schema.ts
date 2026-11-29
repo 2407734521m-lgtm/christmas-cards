@@ -28,8 +28,6 @@ const PAGE_MARGIN = 0.2;
 
 const placement = {
   face: z.enum(FACES),
-  // The right page runs past its letter sheet to the panel's edges (PAGE_BOX), so
-  // a centre there can sit a little outside the sheet's 0..1.
   x: z.number().min(-PAGE_MARGIN).max(1 + PAGE_MARGIN),
   y: z.number().min(-PAGE_MARGIN).max(1 + PAGE_MARGIN),
   scale: z.number().min(LIMITS.minScale).max(LIMITS.maxScale),
@@ -120,11 +118,18 @@ export const storedDraftSchema = z
   .object({ ...draftShape, recipientName: z.string().max(LIMITS.recipientLength) })
   .superRefine(checkLimits);
 
-/** Body of POST /api/letters: the draft plus its resolved delivery time. */
+/** Sender-configurable reading controls; absent values preserve unlimited legacy behavior. */
+const accessOptions = {
+  maxOpens: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(10)]).nullable().default(null),
+  expiresInDays: z.union([z.literal(1), z.literal(7), z.literal(30), z.literal(90)]).nullable().default(null),
+};
+
+/** Body of POST /api/letters: the draft, resolved delivery time, and access controls. */
 export const sendLetterSchema = letterDraftSchema.and(
   z.object({
     deliverAt: z.iso.datetime({ message: "无效的送达时间" }),
     outboxId: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/).nullable().optional(),
+    ...accessOptions,
   }),
 );
 
