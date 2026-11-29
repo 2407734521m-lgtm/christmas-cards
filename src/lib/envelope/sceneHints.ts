@@ -15,6 +15,6 @@ interface HintState {
 export function envelopeHint({ mode, stage, ready, deliverLabel }: HintState): string | null {
   if (mode === "transit") return deliverLabel ? `这封信还在路上，${deliverLabel}送达` : "这封信还在路上";
   if (!ready) return null;
-  if (mode === "seal") return stage === "idle" ? "按住火漆处 1 秒，盖上印章" : null;
+  if (mode === "seal") return stage === "idle" ? "点一下火漆，盖上印章" : null;
   return stage === "sealed" ? "点一下火漆，拆开这封信" : null;
 }

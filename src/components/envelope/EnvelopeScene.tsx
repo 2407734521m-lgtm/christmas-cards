@@ -251,7 +251,7 @@ export function EnvelopeScene({ mode, envelopeColor, seal, coverSrc, paper = "co
       // Wax.
       sealState = sealPressStep(sealState, { type: "tick", dt: dt * 1000 }, reduced);
       const v = sealVisual(sealState);
-      const spread = sealState.stage === "idle" ? 0 : sealState.stage === "pressing" ? 0.25 * v.press : 0.25 + 0.75 * easeOut(v.spread);
+      const spread = sealState.stage === "idle" ? 0 : 0.25 + 0.75 * easeOut(v.spread);
       if (wax) {
         wax.group.visible = spread > 0.01 && v.crack < 1;
         const target = sealState.stage === "sealed" || sealState.stage === "breaking" ? 1 : spread;
@@ -316,9 +316,8 @@ export function EnvelopeScene({ mode, envelopeColor, seal, coverSrc, paper = "co
       envelope.group.localToWorld(spot);
       const p = spot.clone().project(camera);
       const edge = spot.clone().add(new THREE.Vector3(0.36, 0, 0)).project(camera);
-      const pressing = sealState.stage === "pressing";
       setRing(
-        mode === "seal" && ready && (sealState.stage === "idle" || pressing)
+        mode === "seal" && ready && sealState.stage === "idle"
           ? { x: ((p.x + 1) / 2) * rect.width, y: ((1 - p.y) / 2) * rect.height, r: Math.abs(edge.x - p.x) * rect.width * 0.5, p: v.press }
           : null,
       );
@@ -348,7 +347,8 @@ export function EnvelopeScene({ mode, envelopeColor, seal, coverSrc, paper = "co
   return (
     <div
       ref={host}
-      className="relative h-full w-full touch-none select-none"
+      className="relative h-full w-full touch-none select-none [-webkit-touch-callout:none]"
+      onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         press.current("down");

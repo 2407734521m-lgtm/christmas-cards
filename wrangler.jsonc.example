@@ -17,13 +17,13 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Uploaded songs: Cloudflare KV is free-tier and needs no card. The
+  // namespace was created with the API (docs/deploy.md); one value holds one
+  // audio file (KV limit 25 MiB, uploads are capped at 20 MiB).
   "kv_namespaces": [
     {
       "binding": "MUSIC_FILES",
-      // Replace with the id of your KV namespace for uploaded songs.
       "id": "replace-with-your-kv-namespace-id"
     }
   ]
-  // Uploaded songs live in the MUSIC_FILES KV namespace above.
-  // (The old D1-backed chunk store has been removed; R2 is not used.)
 }

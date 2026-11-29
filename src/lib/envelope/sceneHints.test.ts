@@ -8,7 +8,7 @@ describe("envelopeHint", () => {
   });
 
   it("sealing: asks for the press only once the flap is shut and nothing is pressed yet", () => {
-    expect(envelopeHint({ mode: "seal", stage: "idle", ready: true, deliverLabel: null })).toBe("按住火漆处 1 秒，盖上印章");
+    expect(envelopeHint({ mode: "seal", stage: "idle", ready: true, deliverLabel: null })).toBe("点一下火漆，盖上印章");
     expect(envelopeHint({ mode: "seal", stage: "idle", ready: false, deliverLabel: null })).toBeNull();
     expect(envelopeHint({ mode: "seal", stage: "cooling", ready: true, deliverLabel: null })).toBeNull();
   });
