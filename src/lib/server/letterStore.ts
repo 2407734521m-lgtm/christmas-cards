@@ -23,7 +23,7 @@ async function openLocal(): Promise<LetterRepository> {
     "id TEXT PRIMARY KEY, outbox_id TEXT NOT NULL, deliver_at TEXT NOT NULL,",
     "created_at TEXT NOT NULL, opened_at TEXT, recalled_at TEXT, draft TEXT NOT NULL",
     ");",
-  ].join("\\n"));
+  ].join(" "));
   const { results } = await db.prepare("PRAGMA table_info(letters)").all<{ name: string }>();
   const columns = new Set(results.map((column) => column.name));
   if (!columns.has("max_opens")) await db.exec("ALTER TABLE letters ADD COLUMN max_opens INTEGER");
