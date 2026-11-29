@@ -5,7 +5,7 @@
 <h1 align="center">Christmas Cards</h1>
 
 <p align="center">
-  3D 互动圣诞贺卡:挑一张纸雕卡片,写下祝福,贴贴纸、传一首歌,封上火漆印,生成链接寄给重要的人。
+  3D 互动圣诞贺卡:挑一张纸雕卡片,写下祝福,贴贴纸、搜索或导入一首歌,封上火漆印,生成链接寄给重要的人。
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
 - **3D 纸雕卡片** —— 多层纸雕封面、翻盖弯曲、纸张浮雕与光影,全部实时渲染(Three.js)
 - **卡片编辑器** —— 三段文字槽位、贴纸跨折页拖拽、撤销/重做、草稿自动保存
 - **火漆信封** —— 长按盖印、拆信动画,把寄信这件事做出仪式感
-- **音乐** —— 上传一首歌,收信人拆开信封时自动播放
+- **音乐** —— 搜索歌曲、试听和选用,也可导入本地音频;收信人打开信件后可播放
 - **定时送达** —— 选定送达日期,到期前信件内容对收信人保密
 - **链接寄送** —— 一封信一个链接;发件箱(outbox)入口只有发件人持有
 - **隐私友好的统计(可选)** —— Umami 经自家域名同源中转,不配置则完全不加载
@@ -42,7 +42,7 @@
 - Next.js 15(App Router)+ React 19 + TypeScript
 - Three.js:自研纸张浮雕烘焙、弯曲与光影管线
 - Tailwind CSS 4 + Radix UI / shadcn 组件
-- Cloudflare Workers(OpenNext)+ D1(信件)+ R2(音频与页面缓存)
+- Cloudflare Workers(OpenNext)+ D1(信件与音频回退存储)+ 可选 R2(配置时存音频)
 - Vitest 单元测试
 
 ## 本地 AI 制作 Skill（3d-card-master）
@@ -64,7 +64,7 @@ pnpm test         # vitest
 
 ## 部署
 
-部署到 Cloudflare(Workers + D1 + R2),完整步骤见 [docs/deploy.md](docs/deploy.md)。简版:
+部署到 Cloudflare(Workers + D1 + 可选 R2),完整步骤见 [docs/deploy.md](docs/deploy.md)。简版:
 
 ```bash
 cp wrangler.jsonc.example wrangler.jsonc   # 填入你的 D1 database_id 和域名

@@ -1,0 +1,64 @@
+name: Deploy production
+
+on:
+  workflow_run:
+    workflows: ["Validate"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: christmas-letters-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 37efad808aa3f97311823e0c4852f65d
+    steps:
+      - name: Require Cloudflare deployment token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN. Add a Cloudflare API token with Workers Scripts Edit and D1 Edit permissions."
+            exit 1
+          fi
+
+      - name: Checkout validated main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare production Wrangler config
+        run: |
+          cp wrangler.jsonc.example wrangler.jsonc
+          sed -i 's/replace-with-your-d1-database-id/311cf1df-2ad0-4351-9ebb-bb2843bca817/' wrangler.jsonc
+          sed -i 's/cards.example.com/cards.qianzhi.pw/' wrangler.jsonc
+
+      - name: Build Cloudflare Worker
+        run: pnpm cf:build
+
+      - name: Apply additive D1 migrations
+        run: pnpm db:migrate:remote
+
+      - name: Deploy Worker
+        run: pnpm exec opennextjs-cloudflare deploy
