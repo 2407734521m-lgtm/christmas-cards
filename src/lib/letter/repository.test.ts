@@ -33,14 +33,19 @@ describe("letter repository", () => {
     expect(letter.id).toMatch(/^[A-Za-z0-9_-]{10,}$/);
     expect(letter.outboxId).toMatch(/^[A-Za-z0-9_-]{16,}$/);
     expect(await repo.findById(letter.id)).toEqual(letter);
+    expect(letter.openCount).toBe(0);
+    expect(letter.maxOpens).toBeNull();
+    expect(letter.expiresAt).toBeNull();
   });
 
-  it("round-trips the full draft", async () => {
-    const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
+  it("round-trips the full draft and access settings", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER, maxOpens: 3, expiresInDays: 7 }, null, T0);
     const stored = await repo.findById(letter.id);
     expect(stored?.elements).toEqual(draft.elements);
     expect(stored?.seal).toEqual(draft.seal);
     expect(stored?.deliverAt).toBe(DELIVER);
+    expect(stored?.maxOpens).toBe(3);
+    expect(stored?.expiresAt).toBe(new Date(new Date(DELIVER).getTime() + 7 * 86_400_000).toISOString());
   });
 
   it("files letters sent with the same outbox together, newest first", async () => {
@@ -63,17 +68,43 @@ describe("letter repository", () => {
     expect(await repo.findById("nope")).toBeNull();
   });
 
-  it("refuses to mark a letter opened before it arrives", async () => {
+  it("refuses to open a letter before it arrives", async () => {
     const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
-    expect(await repo.markOpened(letter.id, BEFORE)).toEqual({ ok: false, reason: "not-delivered" });
+    expect(await repo.markOpened(letter.id, "request-before-0001", BEFORE)).toEqual({ ok: false, reason: "not-delivered" });
   });
 
-  it("records the first opening only", async () => {
+  it("counts distinct opens but does not double count an idempotent retry", async () => {
     const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
-    const first = await repo.markOpened(letter.id, AFTER);
-    const later = await repo.markOpened(letter.id, new Date(AFTER.getTime() + 60_000));
-    expect(first.ok && first.letter.openedAt).toBe(AFTER.toISOString());
-    expect(later.ok && later.letter.openedAt).toBe(AFTER.toISOString());
+    const first = await repo.markOpened(letter.id, "request-open-000001", AFTER);
+    const retry = await repo.markOpened(letter.id, "request-open-000001", new Date(AFTER.getTime() + 60_000));
+    const second = await repo.markOpened(letter.id, "request-open-000002", new Date(AFTER.getTime() + 120_000));
+    expect(first.ok && first.letter.openCount).toBe(1);
+    expect(retry.ok && retry.letter.openCount).toBe(1);
+    expect(second.ok && second.letter.openCount).toBe(2);
+    expect(second.ok && second.letter.openedAt).toBe(AFTER.toISOString());
+  });
+
+  it("does not exceed the maximum when two unique opens race", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER, maxOpens: 1 }, null, T0);
+    const results = await Promise.all([
+      repo.markOpened(letter.id, "request-race-00001", AFTER),
+      repo.markOpened(letter.id, "request-race-00002", AFTER),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok && r.reason === "limit-reached")).toHaveLength(1);
+    expect((await repo.findById(letter.id))?.openCount).toBe(1);
+  });
+
+  it("refuses a further open after the configured maximum", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER, maxOpens: 1 }, null, T0);
+    expect((await repo.markOpened(letter.id, "request-once-000001", AFTER)).ok).toBe(true);
+    expect(await repo.markOpened(letter.id, "request-once-000002", AFTER)).toEqual({ ok: false, reason: "limit-reached" });
+  });
+
+  it("refuses to open after the expiry time", async () => {
+    const letter = await repo.create({ ...draft, deliverAt: DELIVER, expiresInDays: 1 }, null, T0);
+    const afterExpiry = new Date(new Date(DELIVER).getTime() + 86_400_001);
+    expect(await repo.markOpened(letter.id, "request-expired-0001", afterExpiry)).toEqual({ ok: false, reason: "expired" });
   });
 
   it("refuses a recall from another outbox", async () => {
@@ -95,6 +126,6 @@ describe("letter repository", () => {
   it("cannot open a recalled letter", async () => {
     const letter = await repo.create({ ...draft, deliverAt: DELIVER }, null, T0);
     await repo.recall(letter.id, letter.outboxId, BEFORE);
-    expect(await repo.markOpened(letter.id, AFTER)).toEqual({ ok: false, reason: "recalled" });
+    expect(await repo.markOpened(letter.id, "request-recalled-001", AFTER)).toEqual({ ok: false, reason: "recalled" });
   });
 });
