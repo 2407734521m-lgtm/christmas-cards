@@ -88,24 +88,29 @@ describe("GET /api/letters/:id", () => {
     expect(JSON.stringify(json)).not.toContain("圣诞快乐");
   });
 
-  it("shows the card once delivered", async () => {
+  it("shows only the envelope metadata once delivered", async () => {
     const { id } = await sendLetter(new Date().toISOString());
     const json = await (await read(new Request("http://test"), ctx({ id }))).json();
-    expect(json.data.content.elements[0].text).toBe("圣诞快乐");
+    expect(json.data.status).toBe("delivered");
+    expect(json.data.content).toBeNull();
+    expect(JSON.stringify(json)).not.toContain("圣诞快乐");
   });
 });
 
 describe("POST /api/letters/:id/opened", () => {
   it("refuses before delivery", async () => {
     const { id } = await sendLetter(new Date(Date.now() + DAY).toISOString());
-    expect((await opened(new Request("http://test", { method: "POST" }), ctx({ id }))).status).toBe(409);
+    expect((await opened(post({ requestId: "request-before-0001" }), ctx({ id }))).status).toBe(409);
   });
 
   it("records the opening after delivery", async () => {
     const { id, outboxId } = await sendLetter(new Date().toISOString());
-    expect((await opened(new Request("http://test", { method: "POST" }), ctx({ id }))).status).toBe(200);
+    const openedResponse = await opened(post({ requestId: "request-open-000001" }), ctx({ id }));
+    expect(openedResponse.status).toBe(200);
+    const openedJson = await openedResponse.json();
+    expect(openedJson.data.content.elements[0].text).toBe("圣诞快乐");
     const list = await (await outbox(new Request("http://test"), ctx({ outboxId }))).json();
-    expect(list.data.letters[0].status).toBe("opened");
+    expect(list.data.letters[0]).toMatchObject({ status: "opened", openCount: 1, maxOpens: null });
   });
 });
 
