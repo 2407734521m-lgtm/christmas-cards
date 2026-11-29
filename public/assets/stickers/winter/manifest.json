@@ -72,6 +72,66 @@
       "label": "圣诞袜",
       "material": "paint",
       "src": "/assets/stickers/winter/stocking.webp"
+    },
+    {
+      "id": "candy-cane",
+      "label": "糖果拐杖",
+      "material": "paint",
+      "src": "/assets/stickers/winter/candy-cane.webp"
+    },
+    {
+      "id": "snowman",
+      "label": "雪人",
+      "material": "paint",
+      "src": "/assets/stickers/winter/snowman.webp"
+    },
+    {
+      "id": "wreath",
+      "label": "花环",
+      "material": "paint",
+      "src": "/assets/stickers/winter/wreath.webp"
+    },
+    {
+      "id": "candle",
+      "label": "蜡烛",
+      "material": "paint",
+      "src": "/assets/stickers/winter/candle.webp"
+    },
+    {
+      "id": "reindeer",
+      "label": "驯鹿",
+      "material": "paint",
+      "src": "/assets/stickers/winter/reindeer.webp"
+    },
+    {
+      "id": "santa-hat",
+      "label": "圣诞帽",
+      "material": "paint",
+      "src": "/assets/stickers/winter/santa-hat.webp"
+    },
+    {
+      "id": "ornament",
+      "label": "彩球",
+      "material": "foil",
+      "src": "/assets/stickers/winter/ornament.webp"
+    },
+    {
+      "id": "hot-cocoa",
+      "label": "热可可",
+      "material": "paint",
+      "src": "/assets/stickers/winter/hot-cocoa.webp"
+    },
+    {
+      "id": "mittens",
+      "label": "手套",
+      "material": "paint",
+      "src": "/assets/stickers/winter/mittens.webp"
+    },
+    {
+      "id": "penguin",
+      "label": "企鹅",
+      "material": "paint",
+      "src": "/assets/stickers/winter/penguin.webp"
     }
   ]
 }

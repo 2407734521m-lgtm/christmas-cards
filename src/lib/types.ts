@@ -6,7 +6,11 @@ export type CardTemplateId =
   | "winter-moonlight"
   | "forest-letter"
   | "gift-atelier"
-  | "snow-town";
+  | "snow-town"
+  | "candlelight-noel"
+  | "reindeer-flight"
+  | "aurora-night"
+  | "gingerbread-house";
 
 /**
  * Template ids still offered in the app (new letters pick from these).
@@ -19,6 +23,10 @@ export const ACTIVE_TEMPLATE_IDS = [
   "forest-letter",
   "gift-atelier",
   "snow-town",
+  "candlelight-noel",
+  "reindeer-flight",
+  "aurora-night",
+  "gingerbread-house",
 ] as const;
 
 export type ActiveTemplateId = (typeof ACTIVE_TEMPLATE_IDS)[number];

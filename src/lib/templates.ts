@@ -39,6 +39,42 @@ export const CARD_TEMPLATES: CardTemplate[] = [
     insideTint: "#fbf8f2",
     defaultMessage: "From a little town under snow,\nmay warm lights find you\nwherever this winter goes.",
   },
+  {
+    id: "candlelight-noel",
+    name: "",
+    subtitle: "",
+    accentColor: "#8b5a2b",
+    paperTint: "#f6ead6",
+    insideTint: "#fdf9f0",
+    defaultMessage: "By candlelight and quiet snow,\nmay warmth find you\nwherever you go.",
+  },
+  {
+    id: "reindeer-flight",
+    name: "",
+    subtitle: "",
+    accentColor: "#3a4a6b",
+    paperTint: "#e6ebf2",
+    insideTint: "#fbf8f2",
+    defaultMessage: "Across the moonlit sky,\na little magic flies your way.\nMerry Christmas!",
+  },
+  {
+    id: "aurora-night",
+    name: "",
+    subtitle: "",
+    accentColor: "#2e6b6b",
+    paperTint: "#e2ebe8",
+    insideTint: "#f7faf8",
+    defaultMessage: "Under ribbons of northern light,\nwishing you wonder\nall winter long.",
+  },
+  {
+    id: "gingerbread-house",
+    name: "",
+    subtitle: "",
+    accentColor: "#9c5a2e",
+    paperTint: "#f3e6d4",
+    insideTint: "#fdf8ef",
+    defaultMessage: "Warm from the oven, sweet with cheer,\nmay your holidays be\ngingerbread-sweet.",
+  },
 ];
 
 export const TEMPLATE_MAP: Record<CardTemplateId, CardTemplate> =

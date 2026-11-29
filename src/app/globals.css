@@ -1,5 +1,41 @@
 @import "tailwindcss";
 
+/* ── Self-hosted fonts ───────────────────────────────────────────────────────
+   Open-source fonts, OFL 1.1, served from /assets/fonts — never Google Fonts.
+   Files are lazy: the browser only downloads a face once some text uses it.
+   - 霞鹜文楷 Lite (lxgw/LxgwWenKai-Lite v1.530, LXGWWenKaiLite-Regular)
+   - 寒蝉春风 / 寒蝉秋鸿 (Warren2060/ChillCalligraphy, 春秋 v1.650)
+   - 得意黑 Smiley Sans (atelier-anchor/smiley-sans v2.0.1, Oblique)
+   See public/assets/fonts/ATTRIBUTION.md. */
+@font-face {
+  font-family: "LXGW WenKai Lite";
+  src: url("/assets/fonts/lxgw-wenkai-lite.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chill ChunFeng";
+  src: url("/assets/fonts/chill-chunfeng.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chill QiuHong";
+  src: url("/assets/fonts/chill-qiuhong.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Smiley Sans";
+  src: url("/assets/fonts/smiley-sans.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg-canvas: #fbfaf9;
   --text-primary: #1a1816;

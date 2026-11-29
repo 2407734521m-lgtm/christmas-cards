@@ -37,6 +37,10 @@ export const SLOT_FONTS: { id: FontId; label: string; style: React.CSSProperties
   { id: "hand-zh", label: "手写", style: { fontFamily: "var(--font-hand-zh), Kaiti SC, serif" } },
   { id: "hand-en", label: "English", style: { fontFamily: "var(--font-caveat), cursive", fontStyle: "italic" } },
   { id: "serif", label: "宋体", style: { fontFamily: "Songti SC, STSong, serif" } },
+  { id: "wenkai", label: "文楷", style: { fontFamily: '"LXGW WenKai Lite", "Kaiti SC", serif' } },
+  { id: "chunfeng", label: "春风", style: { fontFamily: '"Chill ChunFeng", "Kaiti SC", serif' } },
+  { id: "qiuhong", label: "秋鸿", style: { fontFamily: '"Chill QiuHong", "Kaiti SC", serif' } },
+  { id: "smiley", label: "得意黑", style: { fontFamily: '"Smiley Sans", "PingFang SC", sans-serif' } },
 ];
 
 const SLOT_LABELS: Record<TextSlot, string> = { greeting: "称呼", body: "正文", signature: "落款" };

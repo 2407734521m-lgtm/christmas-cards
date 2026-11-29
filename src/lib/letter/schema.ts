@@ -11,7 +11,7 @@ import {
 } from "./model";
 
 // Legacy ids stay valid so stored letters keep parsing; new letters pick
-// from CARD_TEMPLATES (the active four).
+// from CARD_TEMPLATES (the active eight).
 const TEMPLATE_IDS = [
   "first-snow",
   "home-christmas",
@@ -21,6 +21,10 @@ const TEMPLATE_IDS = [
   "forest-letter",
   "gift-atelier",
   "snow-town",
+  "candlelight-noel",
+  "reindeer-flight",
+  "aurora-night",
+  "gingerbread-house",
 ] as const;
 const FACES = ["inside-left", "inside-right"] as const;
 /** Covers the right page's margin around the sheet (about 0.1 of it each side). */
@@ -44,7 +48,7 @@ const stickerElement = z.object({
 const textElement = z.object({
   kind: z.literal("text"),
   text: z.string().trim().min(1, "文字不能为空").max(LIMITS.textLength, `每段文字最多 ${LIMITS.textLength} 字`),
-  font: z.enum(["hand-en", "hand-zh", "serif"]),
+  font: z.enum(["hand-en", "hand-zh", "serif", "wenkai", "chunfeng", "qiuhong", "smiley"]),
   ink: z.enum(["black", "red", "gold"]),
   slot: z.enum(TEXT_SLOTS).optional(),
   ...placement,

@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
+import { PAPER_STOCK_IDS } from "@/lib/letter/model";
 import { applyPaperStock, PAPER_STOCKS, paperTintOf } from "./paperStocks";
 
 const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+describe("PAPER_STOCKS coverage", () => {
+  it("has a preset for every registered stock id", () => {
+    for (const id of PAPER_STOCK_IDS) {
+      expect(PAPER_STOCKS[id]).toBeDefined();
+      expect(PAPER_STOCKS[id].label.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps every tint readable with dark ink (kraft is the darkest stock)", () => {
+    for (const id of PAPER_STOCK_IDS) {
+      expect(lum(new THREE.Color(PAPER_STOCKS[id].tint))).toBeGreaterThan(0.3);
+    }
+  });
+});
 
 describe("PAPER_STOCKS", () => {
   it("makes kraft a warm brown", () => {

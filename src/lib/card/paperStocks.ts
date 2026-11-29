@@ -21,13 +21,21 @@ function grain(dots: string, tint: string): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/** The three card stocks (spec §4.2, §9). They change the inside pages and edges. */
+/** The three card stocks (spec §4.2, §9), plus the second batch. They change the inside pages and edges. */
 const SPECKS = "<circle cx='4' cy='6' r='0.7' fill='%23000' opacity='0.18'/><circle cx='15' cy='4' r='0.5' fill='%23fff' opacity='0.5'/><circle cx='22' cy='16' r='0.8' fill='%23000' opacity='0.14'/><circle cx='9' cy='20' r='0.6' fill='%23fff' opacity='0.4'/><circle cx='18' cy='24' r='0.5' fill='%23000' opacity='0.16'/>";
+
+/** Fine woven crosshatch for the linen stock's swatch. */
+const WEAVE =
+  "<path d='M0 7h28M0 14h28M0 21h28M7 0v28M14 0v28M21 0v28' stroke='%23000' stroke-opacity='0.07' stroke-width='1'/><circle cx='4' cy='6' r='0.6' fill='%23000' opacity='0.12'/><circle cx='20' cy='18' r='0.6' fill='%23fff' opacity='0.45'/>";
 
 export const PAPER_STOCKS: Record<PaperStock, PaperPreset> = {
   "cold-press": { label: "冷压水彩纸", tint: "#ffffff", swatch: "#f4f0ea", grain: grain(SPECKS, "none"), roughness: 0.86, iridescence: 0, tooth: 0.9 },
   kraft: { label: "牛皮纸", tint: "#b79d82", swatch: "#c4a98a", grain: grain(SPECKS, "none"), roughness: 0.92, iridescence: 0, tooth: 1.25 },
   pearl: { label: "珠光卡纸", tint: "#fbf6f8", swatch: "#f7eef2", grain: grain("<rect x='0' y='12' width='28' height='1' fill='%23fff' opacity='0.7'/>", "none"), roughness: 0.5, iridescence: 0.55, tooth: 0.45 },
+  linen: { label: "亚麻布纹纸", tint: "#f5efe4", swatch: "#efe7d8", grain: grain(WEAVE, "none"), roughness: 0.9, iridescence: 0, tooth: 1.1 },
+  parchment: { label: "羊皮纸", tint: "#e8d5ae", swatch: "#e2cf9f", grain: grain(SPECKS, "none"), roughness: 0.88, iridescence: 0, tooth: 1.0 },
+  sage: { label: "鼠尾草绿纸", tint: "#dfe8d8", swatch: "#d3ddc9", grain: grain(SPECKS, "none"), roughness: 0.86, iridescence: 0, tooth: 0.9 },
+  blush: { label: "淡粉纸", tint: "#f6e3e3", swatch: "#f3dcdc", grain: grain("<rect x='0' y='12' width='28' height='1' fill='%23fff' opacity='0.7'/>", "none"), roughness: 0.55, iridescence: 0.3, tooth: 0.5 },
 };
 
 const TINT_KEY = "paperTint";

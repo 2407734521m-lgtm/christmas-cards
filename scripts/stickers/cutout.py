@@ -46,6 +46,16 @@ CATALOGUE: dict[str, tuple[str, str, str]] = {
     "bow": ("蝴蝶结", "paint", "flood"),
     "gingerbread": ("姜饼人", "paint", "flood"),
     "stocking": ("圣诞袜", "paint", "flood"),
+    "candy-cane": ("糖果拐杖", "paint", "flood"),
+    "snowman": ("雪人", "paint", "flood"),
+    "wreath": ("花环", "paint", "flood"),
+    "candle": ("蜡烛", "paint", "flood"),
+    "reindeer": ("驯鹿", "paint", "flood"),
+    "santa-hat": ("圣诞帽", "paint", "flood"),
+    "ornament": ("彩球", "foil", "flood"),
+    "hot-cocoa": ("热可可", "paint", "flood"),
+    "mittens": ("手套", "paint", "flood"),
+    "penguin": ("企鹅", "paint", "flood"),
 }
 
 

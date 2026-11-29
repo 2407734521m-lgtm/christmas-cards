@@ -3,13 +3,13 @@ import type { CardTemplateId } from "@/lib/types";
 /** The two inside surfaces a sender can decorate (spec §4.3). */
 export type Face = "inside-left" | "inside-right";
 export type Ink = "black" | "red" | "gold";
-export type FontId = "hand-en" | "hand-zh" | "serif";
+export type FontId = "hand-en" | "hand-zh" | "serif" | "wenkai" | "chunfeng" | "qiuhong" | "smiley";
 
 /** The fixed places text goes on the inside-right page (mobile editor spec §6). */
 export const TEXT_SLOTS = ["greeting", "body", "signature"] as const;
 export type TextSlot = (typeof TEXT_SLOTS)[number];
 
-export const PAPER_STOCK_IDS = ["cold-press", "kraft", "pearl"] as const;
+export const PAPER_STOCK_IDS = ["cold-press", "kraft", "pearl", "linen", "parchment", "sage", "blush"] as const;
 export type PaperStock = (typeof PAPER_STOCK_IDS)[number];
 
 export const ENVELOPE_COLORS = ["ivory", "kraft", "sage", "midnight"] as const;
@@ -21,7 +21,7 @@ export type SealColor = (typeof SEAL_COLORS)[number];
 export const STAMP_IDS = ["snowflake", "star", "holly", "reindeer", "gift", "initials"] as const;
 export type StampId = (typeof STAMP_IDS)[number];
 
-/** Sticker ids from the winter set (spec appendix A). */
+/** Sticker ids from the winter set (spec appendix A), plus the second batch. */
 export const STICKER_IDS = [
   "star-gold",
   "sparkles",
@@ -35,6 +35,16 @@ export const STICKER_IDS = [
   "bow",
   "gingerbread",
   "stocking",
+  "candy-cane",
+  "snowman",
+  "wreath",
+  "candle",
+  "reindeer",
+  "santa-hat",
+  "ornament",
+  "hot-cocoa",
+  "mittens",
+  "penguin",
 ] as const;
 export type StickerId = (typeof STICKER_IDS)[number];
 

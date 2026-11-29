@@ -105,6 +105,52 @@ const ACTIVE_LIVE_SPECS = {
     glowTap: [710, 700, 60],
     greet: ["lamp", "scarf"],
   },
+  "candlelight-noel": {
+    movers: {
+      // Candle flame in the window's lower pane: flickers, flares on tap.
+      flame: { pivot: [430, 835], area: [430, 800, 26, 40], soft: 0.5, flicker: 0.6, kick: 6, wind: 0.2 },
+      treeL: { pivot: [140, 1200], tip: [140, 300], width: 90, ...TREE },
+      treeR: { pivot: [800, 1250], tip: [800, 350], width: 90, ...TREE },
+    },
+    taps: [],
+    glowTap: [430, 800, 60],
+    glowKick: ["flame"],
+    greet: ["treeL", "treeR", "flame"],
+  },
+  "reindeer-flight": {
+    movers: {
+      // The flying reindeer breathes gently against the moon.
+      reindeer: { pivot: [600, 400], area: [600, 400, 190, 220], soft: 0.4, breathe: [0.03, 0.25], kick: 6, wind: 0.3 },
+      // Chimney smoke over the rooftops.
+      smoke: { pivot: [820, 900], tip: [830, 790], width: 22, soft: 0.5, sway: [2.0, 0.26], kick: 10, wind: 0.8 },
+    },
+    taps: [],
+    glowTap: [430, 360, 60],
+    greet: ["reindeer", "smoke"],
+  },
+  "aurora-night": {
+    movers: {
+      // The aurora ribbons drift slowly across the sky.
+      ribbonL: { pivot: [300, 400], area: [300, 350, 260, 200], soft: 0.5, sway: [1.0, 0.2], kick: 3, wind: 0.4 },
+      ribbonR: { pivot: [650, 350], area: [650, 350, 240, 180], soft: 0.5, sway: [1.0, 0.18], kick: 3, wind: 0.4 },
+      treeL: { pivot: [150, 1200], tip: [150, 800], width: 80, ...TREE },
+      treeR: { pivot: [780, 1200], tip: [780, 800], width: 80, ...TREE },
+    },
+    taps: [],
+    glowTap: [470, 300, 60],
+    greet: ["ribbonL", "ribbonR", "treeL", "treeR"],
+  },
+  "gingerbread-house": {
+    movers: {
+      treeL: { pivot: [150, 900], tip: [150, 250], width: 90, ...TREE },
+      treeR: { pivot: [800, 900], tip: [800, 400], width: 90, ...TREE },
+      // Chimney smoke above the roof.
+      smoke: { pivot: [560, 470], tip: [570, 380], width: 20, soft: 0.5, sway: [2.0, 0.26], kick: 10, wind: 0.8 },
+    },
+    taps: [],
+    glowTap: [380, 720, 60],
+    greet: ["treeL", "treeR"],
+  },
 } satisfies Record<ActiveTemplateId, LiveSpec>;
 
 export const LIVE_SPECS: Record<CardTemplateId, LiveSpec> = {

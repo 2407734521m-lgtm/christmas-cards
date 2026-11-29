@@ -1,5 +1,9 @@
+import auroraNight from "./cards/aurora-night.layers.json";
+import candlelightNoel from "./cards/candlelight-noel.layers.json";
 import forestLetter from "./cards/forest-letter.layers.json";
 import giftAtelier from "./cards/gift-atelier.layers.json";
+import gingerbreadHouse from "./cards/gingerbread-house.layers.json";
+import reindeerFlight from "./cards/reindeer-flight.layers.json";
 import snowTown from "./cards/snow-town.layers.json";
 import winterMoonlight from "./cards/winter-moonlight.layers.json";
 import { DEFAULT_TEMPLATE_ID } from "./templates";
@@ -179,6 +183,98 @@ const ACTIVE_CARD_ASSETS = {
     },
     snowArea: [150, 180, 640, 560],
     layers: layeredCover(snowTown),
+    goldFoil: true,
+    paperTooth: 2.2,
+  },
+  "candlelight-noel": {
+    coverSrc: candlelightNoel.cover,
+    w: 940,
+    h: 1316,
+    relief: 3.2,
+    motifs: {
+      left: [{ src: "/assets/cards/candlelight-noel/elements/wreath-gold.webp", at: [0.5, 0.44], width: 0.52 }],
+      insert: [{ src: "/assets/cards/candlelight-noel/elements/star-gold.webp", at: [0.5, 0.84], width: 0.16 }],
+      back: [{ src: "/assets/cards/candlelight-noel/elements/wreath-gold.webp", at: [0.5, 0.72], width: 0.14 }],
+    },
+    lifted: [],
+    glow: {
+      // The candle flame in the window's lower pane.
+      at: [430, 800],
+      color: 0xffd27a,
+      scale: 0.22,
+      flicker: true,
+    },
+    snowArea: [150, 90, 640, 900],
+    layers: layeredCover(candlelightNoel),
+    goldFoil: true,
+    paperTooth: 2.2,
+  },
+  "reindeer-flight": {
+    coverSrc: reindeerFlight.cover,
+    w: 940,
+    h: 1316,
+    relief: 3.2,
+    motifs: {
+      left: [{ src: "/assets/cards/reindeer-flight/elements/reindeer.webp", at: [0.5, 0.44], width: 0.52 }],
+      insert: [{ src: "/assets/cards/reindeer-flight/elements/star-2.webp", at: [0.5, 0.84], width: 0.16 }],
+      back: [{ src: "/assets/cards/reindeer-flight/elements/reindeer.webp", at: [0.5, 0.72], width: 0.14 }],
+    },
+    lifted: [],
+    glow: {
+      // Moonlight: a cool glow at the moon's centre.
+      at: [430, 360],
+      color: 0xcfd8ff,
+      scale: 0.3,
+      flicker: false,
+    },
+    snowArea: [60, 40, 820, 700],
+    layers: layeredCover(reindeerFlight),
+    goldFoil: true,
+    paperTooth: 2.2,
+  },
+  "aurora-night": {
+    coverSrc: auroraNight.cover,
+    w: 940,
+    h: 1316,
+    relief: 3.2,
+    motifs: {
+      left: [{ src: "/assets/cards/aurora-night/elements/star-aurora.webp", at: [0.5, 0.44], width: 0.52 }],
+      insert: [{ src: "/assets/cards/aurora-night/elements/snowflake-3.webp", at: [0.5, 0.84], width: 0.16 }],
+      back: [{ src: "/assets/cards/aurora-night/elements/star-aurora.webp", at: [0.5, 0.72], width: 0.14 }],
+    },
+    lifted: [],
+    glow: {
+      // Teal aurora light at the ribbons' crossing.
+      at: [470, 300],
+      color: 0x7fe0d4,
+      scale: 0.3,
+      flicker: false,
+    },
+    snowArea: [40, 60, 860, 650],
+    layers: layeredCover(auroraNight),
+    goldFoil: true,
+    paperTooth: 2.2,
+  },
+  "gingerbread-house": {
+    coverSrc: gingerbreadHouse.cover,
+    w: 940,
+    h: 1316,
+    relief: 3.2,
+    motifs: {
+      left: [{ src: "/assets/cards/gingerbread-house/elements/gingerbread-man.webp", at: [0.5, 0.44], width: 0.48 }],
+      insert: [{ src: "/assets/cards/gingerbread-house/elements/star-gold.webp", at: [0.5, 0.84], width: 0.16 }],
+      back: [{ src: "/assets/cards/gingerbread-house/elements/gingerbread-man.webp", at: [0.5, 0.72], width: 0.14 }],
+    },
+    lifted: [],
+    glow: {
+      // Warm light from the round window.
+      at: [380, 720],
+      color: 0xffd27a,
+      scale: 0.22,
+      flicker: true,
+    },
+    snowArea: [40, 60, 860, 420],
+    layers: layeredCover(gingerbreadHouse),
     goldFoil: true,
     paperTooth: 2.2,
   },

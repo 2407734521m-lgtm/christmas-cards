@@ -13,11 +13,20 @@ const FONT_VARS: Record<FontId, string | null> = {
   "hand-en": "--font-caveat",
   "hand-zh": "--font-hand-zh",
   serif: null,
+  wenkai: null,
+  chunfeng: null,
+  qiuhong: null,
+  smiley: null,
 };
+/** Self-hosted faces (@font-face in globals.css) plus system fallbacks. */
 const FALLBACK: Record<FontId, string> = {
   "hand-en": '"Caveat", cursive',
   "hand-zh": '"Kaiti SC", "STKaiti", cursive',
   serif: 'Georgia, "Songti SC", "STSong", serif',
+  wenkai: '"LXGW WenKai Lite", "Kaiti SC", "STKaiti", serif',
+  chunfeng: '"Chill ChunFeng", "Kaiti SC", "STKaiti", serif',
+  qiuhong: '"Chill QiuHong", "Kaiti SC", "STKaiti", serif',
+  smiley: '"Smiley Sans", "PingFang SC", "Microsoft YaHei", sans-serif',
 };
 
 export const INK_COLORS: Record<Ink, string> = {
@@ -88,6 +97,9 @@ const SLOT_SERIF = 'Georgia, "Songti SC", "STSong", serif';
 export function slotFontFamily(font: FontId): string {
   if (font === "hand-en") return SLOT_HAND;
   if (font === "serif") return SLOT_SERIF;
+  if (font === "wenkai" || font === "chunfeng" || font === "qiuhong" || font === "smiley") {
+    return `${fontFamily(font)}, ${SLOT_HAND}`;
+  }
   return `${fontFamily("hand-zh")}, ${SLOT_HAND}`;
 }
 
