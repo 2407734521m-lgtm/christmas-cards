@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, BookOpenCheck, PenLine } from "lucide-react";
 import { ChristmasCard3D } from "@/components/ChristmasCard3D";
@@ -26,6 +26,44 @@ export function Gallery() {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(false);
   const tpl = TEMPLATE_MAP[templateId];
+  const templateIndex = CARD_TEMPLATES.findIndex((item) => item.id === templateId);
+
+  // Keyboard support mirrors the card hand: arrows browse, Enter opens, Esc closes.
+  // Do not intercept keys while the visitor is using a real control.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("button, a, input, textarea, select, [contenteditable='true']")) return;
+      if (event.repeat) return;
+
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const direction = event.key === "ArrowLeft" ? -1 : 1;
+        const nextIndex = (templateIndex + direction + CARD_TEMPLATES.length) % CARD_TEMPLATES.length;
+        const nextId = CARD_TEMPLATES[nextIndex]?.id;
+        if (!nextId || nextId === templateId) return;
+        setTemplateId(nextId);
+        setOpen(false);
+        setFocus(false);
+        playSwipe("switch");
+        return;
+      }
+
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (!open) track("card_open", { template: templateId });
+        setFocus(true);
+        setOpen(!open);
+      } else if (event.key === "Escape" && (open || focus)) {
+        event.preventDefault();
+        setOpen(false);
+        setFocus(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focus, open, templateId, templateIndex]);
 
   const choose = (id: CardTemplateId) => {
     if (id === templateId) return;
@@ -62,7 +100,7 @@ export function Gallery() {
 
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#fbfaf9] select-none">
-      <header className="pointer-events-none absolute left-5 top-4 z-10">
+      <header className="pointer-events-none absolute left-[calc(env(safe-area-inset-left)+1.25rem)] top-[calc(env(safe-area-inset-top)+1rem)] z-10">
         <h1 className="flex items-center gap-2">
           {/* Brand mark: the little christmas-house gift box, cut out on transparent. */}
           <img src="/assets/brand/mark.webp" alt="" className="h-10 w-auto" />
@@ -86,9 +124,20 @@ export function Gallery() {
 
       <nav
         aria-label="挑选贺卡"
-        className="absolute inset-x-0 bottom-5 z-20 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-white/90 px-2.5 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.08)] backdrop-blur-xl"
+        className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-20 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] flex-col gap-1.5 rounded-2xl border border-stone-200/80 bg-white/90 px-2.5 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.08)] backdrop-blur-xl"
       >
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+        <div className="flex min-w-0 items-center justify-between gap-3 px-1">
+          <span className="min-w-0 truncate text-[11px] font-medium text-stone-700" aria-live="polite" aria-atomic="true">
+            {tpl.name}
+          </span>
+          <span className="shrink-0 text-[10px] text-stone-400">
+            {templateIndex + 1} / {CARD_TEMPLATES.length}
+            <span className="sm:hidden"> · 左右滑动</span>
+            <span className="hidden sm:inline"> · 方向键切换，Enter 翻开</span>
+          </span>
+        </div>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
           {CARD_TEMPLATES.map((t) => (
             <button
               key={t.id}
@@ -104,8 +153,8 @@ export function Gallery() {
               {templateId === t.id && <span className="absolute -bottom-0.5 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full bg-stone-900" />}
             </button>
           ))}
-        </div>
-        <span className="mx-1 h-7 w-px shrink-0 bg-stone-200" />
+          </div>
+          <span className="mx-1 h-7 w-px shrink-0 bg-stone-200" />
         <button
           type="button"
           aria-label={open ? "合上贺卡" : "翻开贺卡"}
@@ -123,7 +172,9 @@ export function Gallery() {
         >
           <PenLine className="h-4 w-4" />
           <span className="whitespace-nowrap">制作贺卡</span>
-        </Link>
+          </Link>
+        </div>
+        <span className="sr-only">使用左右方向键切换卡片，按 Enter 翻开，按 Escape 合上。</span>
       </nav>
     </main>
   );

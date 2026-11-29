@@ -42,7 +42,7 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
   const [sealedKey, setSealedKey] = useState<string | null>(null);
   const [sent, setSent] = useState<(SentLetter & { recipientName: string }) | null>(null);
   const [restored, setRestored] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveState, setSaveState] = useState<"saving" | "saved" | "error">("saving");
   /** Bumped when 下一步 needs a name: the editor opens the greeting to write it. */
   const [askName, setAskName] = useState(0);
   const draft = state.draft;
@@ -57,8 +57,11 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
   }, []);
   useEffect(() => {
     if (!restored) return;
-    const t = setTimeout(() => setSaveFailed(!saveDraft(window.localStorage, draft)), 400);
-    return () => clearTimeout(t);
+    setSaveState("saving");
+    const t = window.setTimeout(() => {
+      setSaveState(saveDraft(window.localStorage, draft) ? "saved" : "error");
+    }, 400);
+    return () => window.clearTimeout(t);
   }, [draft, restored]);
 
   const toSeal = () => {
@@ -106,9 +109,9 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
   };
 
   return (
-    <main className="flex h-dvh w-screen flex-col overflow-hidden bg-[#fbfaf9] select-none">
+    <main className="flex h-dvh w-screen flex-col overflow-hidden bg-[#fbfaf9] pb-[env(safe-area-inset-bottom)] select-none">
       {/* Flow only (spec §13.2): back · steps · the step's one primary action. */}
-      <header className="flex shrink-0 items-center gap-3 border-b border-stone-200/70 px-3 py-2.5">
+      <header className="flex shrink-0 items-center gap-3 border-b border-stone-200/70 pl-[calc(env(safe-area-inset-left)+0.75rem)] pr-[calc(env(safe-area-inset-right)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.625rem)] pb-2.5">
         <a href="/" className="flex items-center gap-1 rounded-lg px-1.5 py-1 text-sm font-semibold text-stone-900 hover:bg-stone-100">
           <ChevronLeft className="h-4 w-4" /> 圣诞信
         </a>
@@ -132,9 +135,26 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
           })}
         </ol>
         {step === "make" && (
-          <button type="button" onClick={toSeal} className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800">
-            下一步
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <span
+              role="status"
+              aria-live="polite"
+              aria-label={saveState === "saving" ? "正在保存草稿" : saveState === "saved" ? "草稿已自动保存" : "草稿保存失败"}
+              title={saveState === "saving" ? "正在保存" : saveState === "saved" ? "已自动保存" : "保存失败"}
+              className="inline-flex items-center gap-1.5 text-[11px] text-stone-500"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${saveState === "error" ? "bg-red-500" : saveState === "saving" ? "animate-pulse bg-stone-300" : "bg-stone-400"}`}
+              />
+              <span className="hidden sm:inline">
+                {saveState === "saving" ? "保存中" : saveState === "saved" ? "已自动保存" : "保存失败"}
+              </span>
+            </span>
+            <button type="button" onClick={toSeal} className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800">
+              下一步
+            </button>
+          </div>
         )}
         {(step === "seal" || step === "send") && (
           <div className="flex items-center gap-2">
@@ -156,10 +176,10 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
           {error}
         </p>
       )}
-      {saveFailed && (
+      {saveState === "error" && (
         <p role="alert" className="shrink-0 bg-red-50 px-3 py-1.5 text-center text-xs text-red-600">
           没能自动保存，这次的改动刷新后会丢失。
-          <button type="button" onClick={() => setSaveFailed(!saveDraft(window.localStorage, draft))} className="ml-2 underline">
+          <button type="button" onClick={() => setSaveState(saveDraft(window.localStorage, draft) ? "saved" : "error")} className="ml-2 underline">
             重试
           </button>
         </p>
