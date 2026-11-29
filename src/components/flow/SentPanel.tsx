@@ -54,7 +54,7 @@ export function SentPanel(props: Props) {
       </div>
       <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2">
         <input ref={linkField} readOnly value={props.letterUrl} className="min-w-0 flex-1 bg-transparent px-2 text-xs text-stone-700 outline-none" aria-label="信件链接" />
-        <button type="button" onClick={() => copy(props.letterUrl, "letter")} className="flex shrink-0 items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white">
+        <button type="button" onClick={() => copy(props.letterUrl, "letter")} data-track="copy_letter_link" className="flex shrink-0 items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white">
           {copied === "letter" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied === "letter" ? "已复制" : "复制"}
         </button>

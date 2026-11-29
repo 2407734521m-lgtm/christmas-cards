@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Toast, useToast } from "@/components/Toast";
+import { ClickTracker } from "@/lib/analytics/clickClient";
+import { SharePosterButton } from "@/components/share/SharePoster";
 import { copyText } from "@/lib/client/clipboard";
-import { lettersApi } from "@/lib/client/lettersApi";
+import { lettersApi, type OutboxEntryWithStats } from "@/lib/client/lettersApi";
 import { rememberOutbox } from "@/lib/client/outboxStorage";
 import { hideChristmasLoading } from "@/lib/loadingVeil";
-import type { LetterStatus, OutboxEntry } from "@/lib/letter/model";
+import type { LetterStatus } from "@/lib/letter/model";
 
 const STATUS: Record<LetterStatus, { label: string; className: string }> = {
   "in-transit": { label: "在路上", className: "bg-amber-50 text-amber-800" },
@@ -22,7 +24,7 @@ const fmt = (iso: string) =>
 
 /** The sender's outbox (spec §6): where each letter is, plus copy / recall. */
 export function OutboxView({ outboxId }: { outboxId: string }) {
-  const [letters, setLetters] = useState<OutboxEntry[] | null>(null);
+  const [letters, setLetters] = useState<OutboxEntryWithStats[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [confirmRecallId, setConfirmRecallId] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
 
   return (
     <main className="min-h-dvh bg-[#fbfaf9] px-4 py-10">
+      <ClickTracker />
       <div className="mx-auto max-w-xl">
         <div className="mb-6 flex items-end justify-between">
           <div>
@@ -104,10 +107,12 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
               <span className="w-full pl-0 text-[11px] text-stone-400 sm:w-auto">
                 已打开 {l.openCount} / {l.maxOpens ?? "不限"} 次
                 {l.expiresAt ? ` · 有效至 ${fmt(l.expiresAt)}` : " · 不过期"}
+                {l.lastOpenedAt ? ` · 最后 ${fmt(l.lastOpenedAt)}` : ""}
               </span>
               <span className="ml-auto flex gap-1">
+                <SharePosterButton templateId={l.templateId} recipientName={l.recipientName} greeting={l.greeting} />
                 {!["recalled", "limit-reached", "expired"].includes(l.status) && (
-                  <button type="button" onClick={() => copy(l.id)} className="rounded-lg px-2 py-1 text-xs text-stone-600 hover:bg-stone-100">
+                  <button type="button" onClick={() => copy(l.id)} data-track="copy_letter_link" className="rounded-lg px-2 py-1 text-xs text-stone-600 hover:bg-stone-100">
                     {copied === l.id ? "已复制" : "复制链接"}
                   </button>
                 )}
@@ -116,6 +121,7 @@ export function OutboxView({ outboxId }: { outboxId: string }) {
                     type="button"
                     onClick={() => setConfirmRecallId(l.id)}
                     disabled={recallingId !== null}
+                    data-track="recall_letter"
                     className="rounded-lg px-2 py-1 text-xs text-stone-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     撤回

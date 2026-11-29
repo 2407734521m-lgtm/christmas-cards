@@ -6,6 +6,7 @@ import { EditorShell } from "@/components/editor/EditorShell";
 import { EnvelopeScene } from "@/components/envelope/EnvelopeScene";
 import { CARD_ASSETS } from "@/lib/cardAssets";
 import { track } from "@/lib/analytics/track";
+import { ClickTracker } from "@/lib/analytics/clickClient";
 import { lettersApi, type SentLetter } from "@/lib/client/lettersApi";
 import { readOutbox, rememberOutbox } from "@/lib/client/outboxStorage";
 import { hideChristmasLoading } from "@/lib/loadingVeil";
@@ -109,6 +110,7 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
 
   return (
     <main className="flex h-dvh w-screen flex-col overflow-hidden bg-[#fbfaf9] select-none">
+      <ClickTracker />
       {/* Flow only (spec §13.2): back · steps · the step's one primary action. */}
       <header className="flex shrink-0 items-center gap-3 border-b border-stone-200/70 px-3 py-2.5">
         <a href="/" className="flex items-center gap-1 rounded-lg px-1.5 py-1 text-sm font-semibold text-stone-900 hover:bg-stone-100">

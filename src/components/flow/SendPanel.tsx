@@ -124,6 +124,7 @@ export function SendPanel({
         type="button"
         onClick={onSend}
         disabled={sending || recipientName.trim() === ""}
+        data-track="send_letter"
         className="rounded-xl bg-stone-900 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-50"
       >
         {sending ? "寄出中…" : "寄出"}

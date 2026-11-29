@@ -12,6 +12,8 @@ export interface KVNamespaceLike {
 export interface CloudflareBindings {
   DB?: D1Like;
   MUSIC_FILES?: KVNamespaceLike;
+  /** Admin password for /admin. Set as a Worker variable, never in code. */
+  ADMIN_KEY?: string;
 }
 
 /**

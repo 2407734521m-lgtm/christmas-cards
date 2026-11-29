@@ -26,6 +26,15 @@ pnpm cf:deploy
 
 > 注意:`pnpm cf:deploy` 会跑 `next build`,覆盖 `.next`,正在运行的 `pnpm dev` 会因此报 500。部署后重启 dev(必要时先删 `.next`)。
 
+## 后台（/admin）
+
+后台看所有信件、打开数、点击统计、送达日历和热门歌曲，用一个口令上锁（站里没有用户登录）。口令只放在 Cloudflare Worker 变量 `ADMIN_KEY` 里，不进代码、不进仓库：
+
+- 控制台 → Workers → christmas-letters → 设置 → 变量 → 新增变量 `ADMIN_KEY`，粘贴口令，保存后重新部署。
+- 本地开发：在 `.env.local` 里写 `ADMIN_KEY=…`（见 `.env.example`）。
+- 没配 `ADMIN_KEY` 时，打开 /admin 会直接显示上面这段设置方法，而不是登录框。
+- 登录成功后发一个 httpOnly cookie，有效期 7 天；口令本身用 HMAC 校验，绝不写进日志。
+
 ## 统计(可选)
 
 Umami 经 `/stats` 同源中转(见 `src/lib/analytics/umamiProxy.ts`)。在 `.env.local` 或构建环境里设置 `NEXT_PUBLIC_UMAMI_WEBSITE_ID` 和 `NEXT_PUBLIC_TRACKED_DOMAIN` 后重新部署生效;不设置则完全不加载统计脚本。

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import { nanoid } from "nanoid";
-import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff, LayoutTemplate, Music, Redo2, Sticker, Type, Undo2, ZoomIn, ZoomOut, FileText } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff, LayoutTemplate, Music, Redo2, Sparkles, Sticker, Type, Undo2, ZoomIn, ZoomOut, FileText } from "lucide-react";
 import type { CardHandle } from "@/components/ChristmasCard3D";
 import type { EditorAction, EditorState } from "@/lib/editor/editorState";
 import { PAGES, pageLabel, stepZoom, ZOOM_MAX, ZOOM_MIN, type PageId } from "@/lib/editor/pages";
@@ -11,6 +11,7 @@ import { playSwipe } from "@/lib/sfx";
 import type { CardTemplateId } from "@/lib/types";
 import { CardEditor } from "./CardEditor";
 import { ContextPanel, TOOL_LABELS, type Tool } from "./ContextPanel";
+import { GreetingLibrary } from "./GreetingLibrary";
 
 const TOOLS: { id: Tool; icon: typeof Sticker }[] = [
   { id: "style", icon: LayoutTemplate },
@@ -63,6 +64,8 @@ export function EditorShell({ state, dispatch, initialTool = "stickers", askName
   // Phones: the panel is a bottom sheet that opens on a tool tap or a selection.
   const [sheet, setSheet] = useState(false);
   const sheetOpen = sheet || Boolean(state.selected);
+  /** The greeting library (12 grouped blessings) floats over the canvas. */
+  const [greetingsOpen, setGreetingsOpen] = useState(false);
   // Read after mount: the server render cannot know the screen width.
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
@@ -119,7 +122,7 @@ export function EditorShell({ state, dispatch, initialTool = "stickers", askName
   ];
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {!preview && (
           <nav
@@ -202,6 +205,11 @@ export function EditorShell({ state, dispatch, initialTool = "stickers", askName
         )}
         <span className="ml-auto" />
         {!preview && (
+          <IconButton label="祝福语库" active={greetingsOpen} onClick={() => setGreetingsOpen((v) => !v)}>
+            <Sparkles className="h-4 w-4" />
+          </IconButton>
+        )}
+        {!preview && (
           <>
             <IconButton label="撤销" disabled={state.past.length === 0} onClick={() => dispatch({ type: "undo" })}>
               <Undo2 className="h-4 w-4" />
@@ -222,6 +230,16 @@ export function EditorShell({ state, dispatch, initialTool = "stickers", askName
           {preview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </IconButton>
       </footer>
+      {greetingsOpen && !preview && (
+        <GreetingLibrary
+          onPick={(text) => {
+            dispatch({ type: "set-slot-text", slot: "body", text });
+            goPage("inside");
+            setGreetingsOpen(false);
+          }}
+          onClose={() => setGreetingsOpen(false)}
+        />
+      )}
     </div>
   );
 }

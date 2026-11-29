@@ -1,5 +1,12 @@
-import type { ApiResponse } from "@/lib/types";
+import type { ApiResponse, CardTemplateId } from "@/lib/types";
 import type { ExpiryDays, LetterDraft, MaxOpenCount, OutboxEntry, PublicLetter } from "@/lib/letter/model";
+
+/** An outbox row with the last-opened stamp and poster data (see the outbox route). */
+export interface OutboxEntryWithStats extends OutboxEntry {
+  lastOpenedAt: string | null;
+  templateId: CardTemplateId;
+  greeting: string | null;
+}
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -50,7 +57,7 @@ export function createLettersApi(fetchImpl: FetchLike = (input, init) => fetch(i
     markOpened(id: string, requestId: string): Promise<PublicLetter> {
       return call(fetchImpl, `/api/letters/${encodeURIComponent(id)}/opened`, json({ requestId }));
     },
-    getOutbox(outboxId: string): Promise<{ letters: OutboxEntry[] }> {
+    getOutbox(outboxId: string): Promise<{ letters: OutboxEntryWithStats[] }> {
       return call(fetchImpl, `/api/outbox/${encodeURIComponent(outboxId)}`);
     },
     recall(id: string, outboxId: string): Promise<{ id: string; recalledAt: string }> {
