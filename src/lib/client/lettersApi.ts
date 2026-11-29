@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/lib/types";
-import type { LetterDraft, OutboxEntry, PublicLetter } from "@/lib/letter/model";
+import type { ExpiryDays, LetterDraft, MaxOpenCount, OutboxEntry, PublicLetter } from "@/lib/letter/model";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -7,6 +7,11 @@ export interface SentLetter {
   id: string;
   outboxId: string;
   deliverAt: string;
+}
+
+export interface LetterAccessOptions {
+  maxOpens: MaxOpenCount;
+  expiresInDays: ExpiryDays;
 }
 
 async function call<T>(fetchImpl: FetchLike, url: string, init?: RequestInit): Promise<T> {
@@ -36,8 +41,8 @@ const json = (body: unknown): RequestInit => ({
 
 export function createLettersApi(fetchImpl: FetchLike = (input, init) => fetch(input, init)) {
   return {
-    send(draft: LetterDraft, deliverAt: string, outboxId: string | null): Promise<SentLetter> {
-      return call(fetchImpl, "/api/letters", json({ ...draft, deliverAt, outboxId }));
+    send(draft: LetterDraft, deliverAt: string, outboxId: string | null, access?: LetterAccessOptions): Promise<SentLetter> {
+      return call(fetchImpl, "/api/letters", json({ ...draft, deliverAt, outboxId, ...access }));
     },
     getLetter(id: string): Promise<PublicLetter> {
       return call(fetchImpl, `/api/letters/${encodeURIComponent(id)}`);
