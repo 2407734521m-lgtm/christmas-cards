@@ -24,6 +24,6 @@
       "id": "replace-with-your-kv-namespace-id"
     }
   ]
-  // Optional: add an R2 bucket and an AUDIO binding here when available.
-  // Without it, uploads use the D1-backed chunk store.
+  // Uploaded songs live in the MUSIC_FILES KV namespace above.
+  // (The old D1-backed chunk store has been removed; R2 is not used.)
 }
