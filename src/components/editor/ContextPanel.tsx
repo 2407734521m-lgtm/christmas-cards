@@ -11,7 +11,7 @@ import { CARD_TEMPLATES } from "@/lib/templates";
 import type { CardTemplateId } from "@/lib/types";
 import { nanoid } from "nanoid";
 import { StickerTray } from "./StickerTray";
-import { MusicUpload } from "./MusicUpload";
+import { NeteaseMusicPicker } from "./NeteaseMusicPicker";
 
 export type Tool = "style" | "stickers" | "text" | "paper" | "music";
 
@@ -237,7 +237,7 @@ export function ContextPanel({ tool, state, dispatch, editingSlot, onAddSticker,
       return (
         <Section title="音乐">
           <div className="px-4 pb-4">
-            <MusicUpload
+            <NeteaseMusicPicker
               audioName={state.draft.audioName}
               audioUrl={state.draft.audioUrl}
               onChange={(audio) => dispatch({ type: "set", patch: { audioUrl: audio?.url ?? null, audioName: audio?.name ?? null } })}

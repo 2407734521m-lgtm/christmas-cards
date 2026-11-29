@@ -32,22 +32,31 @@ describe("letterDraftSchema", () => {
     expect(letterDraftSchema.safeParse(draft()).success).toBe(true);
   });
 
-  it("accepts a same-origin online music playback route with a numeric track id", () => {
-    expect(letterDraftSchema.safeParse(draft({
-      audioUrl: "/api/music/url?id=35847388",
-      audioName: "Hello — Adele",
-    })).success).toBe(true);
+  it("accepts a NetEase song reference as the audio", () => {
+    const parsed = letterDraftSchema.safeParse(
+      draft({ audioUrl: "/api/music/url?id=2013932443", audioName: "天空之城(B哥版) — B哥" }),
+    );
+    expect(parsed.success).toBe(true);
   });
 
-  it("rejects malformed or external online music URLs", () => {
-    expect(letterDraftSchema.safeParse(draft({
-      audioUrl: "/api/music/url?id=not-a-number",
-      audioName: "Unknown",
-    })).success).toBe(false);
-    expect(letterDraftSchema.safeParse(draft({
-      audioUrl: "https://example.com/audio.mp3",
-      audioName: "External",
-    })).success).toBe(false);
+  it("accepts an uploaded song reference as the audio", () => {
+    const parsed = letterDraftSchema.safeParse(
+      draft({ audioUrl: "/api/music/file?id=up_abcdefghijklmnop", audioName: "我的录音.mp3" }),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
+  it("accepts a pasted https audio direct link as the audio", () => {
+    const parsed = letterDraftSchema.safeParse(
+      draft({ audioUrl: "https://example.com/song.mp3", audioName: "song.mp3" }),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects an audio url that is not one of the known shapes", () => {
+    expect(letterDraftSchema.safeParse(draft({ audioUrl: "https://example.com/page.html" })).success).toBe(false);
+    expect(letterDraftSchema.safeParse(draft({ audioUrl: "https://example.com/song" })).success).toBe(false);
+    expect(letterDraftSchema.safeParse(draft({ audioUrl: "http://example.com/song.mp3" })).success).toBe(false);
   });
 
   it("rejects more than the sticker limit on one face", () => {

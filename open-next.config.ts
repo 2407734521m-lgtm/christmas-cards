@@ -1,9 +1,11 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 
 /**
- * This Worker currently runs with D1 and static assets only.
- * Audio uploads use the D1 chunk store when no AUDIO R2 binding exists.
- * Keep the OpenNext incremental cache optional so production does not
- * require an R2 cache bucket merely to boot or serve letters.
+ * No R2 here on purpose: the account has no payment method on file, and R2
+ * will not enable without one. Music comes from the NetEase picker instead
+ * (letters store a song id; the playable link is resolved at open time), and
+ * pages use the default dummy incremental cache — every request re-runs the
+ * Worker's full render (~500ms TTFB far from the origin), which is fine for
+ * this site.
  */
 export default defineCloudflareConfig({});
