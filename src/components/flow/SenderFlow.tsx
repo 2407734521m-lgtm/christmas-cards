@@ -13,7 +13,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/editor/draftStorage";
 import { isSealValid, sealKey } from "@/lib/envelope/sealFlow";
 import { createEditorState, createInitialDraft, duplicateDraft, editorReducer, toLetterDraft } from "@/lib/editor/editorState";
 import { resolveDeliverAt } from "@/lib/letter/delivery";
-import type { DeliveryChoice } from "@/lib/letter/model";
+import type { DeliveryChoice, ExpiryDays, MaxOpenCount } from "@/lib/letter/model";
 import type { CardTemplateId } from "@/lib/types";
 import { letterDraftSchema } from "@/lib/letter/schema";
 import { EnvelopeStage } from "./EnvelopeStage";
@@ -36,6 +36,8 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
   const [state, dispatch] = useReducer(editorReducer, undefined, () => createEditorState(createInitialDraft(initialTemplate)));
   const [step, setStep] = useState<Step>("make");
   const [delivery, setDelivery] = useState<DeliveryChoice>({ kind: "christmas-eve" });
+  const [maxOpens, setMaxOpens] = useState<MaxOpenCount>(null);
+  const [expiresInDays, setExpiresInDays] = useState<ExpiryDays>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   /** What the wax was pressed over; editing the card voids it (spec §4 step 8). */
@@ -84,7 +86,7 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
     setSending(true);
     try {
       const deliverAt = resolveDeliverAt(delivery, new Date(), new Date().getTimezoneOffset());
-      const result = await lettersApi.send(toLetterDraft(draft), deliverAt, readOutbox(window.localStorage));
+      const result = await lettersApi.send(toLetterDraft(draft), deliverAt, readOutbox(window.localStorage), { maxOpens, expiresInDays });
       rememberOutbox(window.localStorage, result.outboxId);
       track("letter_sent", { template: draft.templateId, delivery: delivery.kind });
       setSent({ ...result, recipientName: draft.recipientName });
@@ -173,7 +175,18 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
             panel={
               step === "send" ? (
                 <div className="flex h-full items-center">
-                  <SendPanel recipientName={draft.recipientName} delivery={delivery} sending={sending} error={error} onDelivery={setDelivery} onSend={send} />
+                  <SendPanel
+                    recipientName={draft.recipientName}
+                    delivery={delivery}
+                    maxOpens={maxOpens}
+                    expiresInDays={expiresInDays}
+                    sending={sending}
+                    error={error}
+                    onDelivery={setDelivery}
+                    onMaxOpens={setMaxOpens}
+                    onExpiresInDays={setExpiresInDays}
+                    onSend={send}
+                  />
                 </div>
               ) : null
             }
@@ -199,9 +212,13 @@ export function SenderFlow({ initialTemplate }: { initialTemplate: CardTemplateI
               outboxUrl={`${window.location.origin}/outbox/${sent.outboxId}`}
               recipientName={sent.recipientName}
               deliverAt={sent.deliverAt}
+              maxOpens={maxOpens}
+              expiresInDays={expiresInDays}
               onDuplicate={() => restart(duplicateDraft(draft))}
               onNew={() => {
                 clearDraft(window.localStorage);
+                setMaxOpens(null);
+                setExpiresInDays(null);
                 restart(createInitialDraft(draft.templateId));
               }}
             />
