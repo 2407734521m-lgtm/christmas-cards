@@ -14,11 +14,6 @@ export interface CloudflareBindings {
   MUSIC_FILES?: KVNamespaceLike;
   /** Admin password for /admin. Set as a Worker variable, never in code. */
   ADMIN_KEY?: string;
-  /**
-   * One-time guard for POST /api/admin/setup-key. Set as a Worker secret
-   * only while installing the admin password, then deleted.
-   */
-  SETUP_TOKEN?: string;
 }
 
 /**
