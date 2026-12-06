@@ -27,6 +27,7 @@ import { hingeCue } from "@/lib/hingeCue";
 import { playSfx, preloadSfx } from "@/lib/sfx";
 import { createHandRig, type HandRig } from "@/lib/hand/handRig";
 import { createHandBodies } from "@/lib/hand/handBodies";
+import { wrappedOffset } from "@/lib/hand/handLayout";
 import { createGlowSpriteTexture } from "@/lib/cardGlow";
 import { createLampGate } from "@/lib/lampGate";
 import { loadCoverImage, loadLayers } from "@/lib/cardBakes";
@@ -763,13 +764,26 @@ export function ChristmasCard3D({
       const tan = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
       return (CARD_W * HAND_STEP * h) / (2 * tan * camera.position.z);
     };
-    /** Rounded offset from the front of the hand stand-in under the pointer, or null. */
+    /** Rounded offset from the front of the hand card under the pointer, or null. */
     const pickHand = (e: PointerEvent): number | null => {
       if (!rig) return null;
       pickRay.setFromCamera(toNdc(e.clientX, e.clientY), camera);
-      // The real front card stands in front of the fan: a tap on it is a
-      // front-card tap, never a tap through it onto a stand-in behind.
-      if (pickRay.intersectObjects(lampSurfaces(), false).length > 0) return 0;
+      // The real bodies (front and neighbours) stand in for their slots and
+      // hide their stand-ins, so they are pickable too: a tap on a neighbour
+      // body brings that card forward, exactly as its stand-in would. The
+      // front body occludes the fan behind it, so its hit is a front tap.
+      if (hand) {
+        const shown = hand.shown();
+        const hit = pickRay.intersectObjects(
+          shown.map((b) => b.coverMesh),
+          false,
+        )[0];
+        if (hit) {
+          const body = shown.find((b) => b.coverMesh === hit.object);
+          const slot = body ? hand.slotOf(body) : null;
+          if (slot !== null) return Math.round(wrappedOffset(slot, rig.position(), rig.slotCount()));
+        }
+      }
       return rig.pick(pickRay);
     };
 

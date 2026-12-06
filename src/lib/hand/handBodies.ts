@@ -136,6 +136,11 @@ export function createHandBodies(opts: {
       return [...shownSlot.keys()];
     },
 
+    /** The slot a body stands in for this frame, or null while it shows nothing. */
+    slotOf(b: CardBody): number | null {
+      return shownSlot.get(b) ?? null;
+    },
+
     /** Every slot near the front has its real card on. */
     settledIn(): boolean {
       return current.every((slot, i) => slot === null || shownSlot.get(bodies[i]) === slot);
