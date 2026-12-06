@@ -18,6 +18,7 @@ import {
   orbitFromDrag,
   pointerToCardLocal,
   resolveTap,
+  tapSlopPx,
   type PointerState,
 } from "@/lib/cardInteract";
 import { createPostfxStack, type PostfxStack } from "@/lib/cardPostfx";
@@ -766,6 +767,9 @@ export function ChristmasCard3D({
     const pickHand = (e: PointerEvent): number | null => {
       if (!rig) return null;
       pickRay.setFromCamera(toNdc(e.clientX, e.clientY), camera);
+      // The real front card stands in front of the fan: a tap on it is a
+      // front-card tap, never a tap through it onto a stand-in behind.
+      if (pickRay.intersectObjects(lampSurfaces(), false).length > 0) return 0;
       return rig.pick(pickRay);
     };
 
@@ -848,7 +852,9 @@ export function ChristmasCard3D({
       ptr.totalMoved += Math.abs(e.movementX) + Math.abs(e.movementY);
 
       if (handDeal) {
-        if (rig && Math.hypot(e.clientX - ptr.x0, e.clientY - ptr.y0) > 6) {
+        // The hand starts dealing only past the tap slop: a fingertip's
+        // landing drift must not start a drag the tap then has to undo.
+        if (rig && Math.hypot(e.clientX - ptr.x0, e.clientY - ptr.y0) > tapSlopPx(e.pointerType)) {
           rig.drag(e.clientX - ptr.x0, ptr.vx, stepPx());
         }
         return;
@@ -864,7 +870,7 @@ export function ChristmasCard3D({
       delete renderer.domElement.dataset.grabbing;
 
       const moved = Math.hypot(e.clientX - ptr.x0, e.clientY - ptr.y0);
-      const isTap = isTapGesture(moved, performance.now() - ptr.t0);
+      const isTap = isTapGesture(moved, performance.now() - ptr.t0, e.pointerType);
 
       if (rig && !isTap && handDeal) {
         const idle = performance.now() - ptr.lastT > 120;
@@ -873,6 +879,9 @@ export function ChristmasCard3D({
         return;
       }
       if (rig && isTap) {
+        // End any deal the press's drift started: a rig left dragging never
+        // settles, the front card never lands, and every later tap is lost.
+        if (handDeal) rig.release(0, stepPx());
         const side = pickHand(e);
         const focused = focusRef.current || stateRef.current.targetOpenProgress > 0.5;
         const onFocus = handRef.current?.onFocus;
@@ -883,25 +892,23 @@ export function ChristmasCard3D({
           rig.goBy(side);
           return;
         }
-        if (!frontLanded) {
-          // The front card is still landing (its stand-in is in front): a tap
-          // focuses it all the same; the real card takes over as it lands.
-          if (side === 0 && !focused) onFocus?.(true);
-          return;
-        }
         pickRay.setFromCamera(toNdc(e.clientX, e.clientY), camera);
         const onCard = pickRay.intersectObjects(lampSurfaces(), false).length > 0;
-        if (!focused) {
-          // Browsing: a tap on the front card focuses it (the cover, not yet the inside).
-          if (onCard) onFocus?.(true);
+        const frontTap = side === 0 || onCard;
+        if (frontTap && stateRef.current.targetOpenProgress < 0.5 && (!focused || !frontLanded)) {
+          // A tap on the front cover opens it. While browsing this replaces
+          // the old focus-first step (a tap that only zoomed read as "the
+          // cover will not open"); while the card is still landing the open
+          // is queued and the hinge follows once the inside is on.
+          callbacksRef.current.onToggleOpen?.();
           return;
         }
-        if (!onCard) {
-          // Focused, a tap on empty space goes back to the hand.
-          onFocus?.(false);
+        if (!frontTap) {
+          // Focused, a tap on empty space goes back to the hand; browsing, it does nothing.
+          if (focused) onFocus?.(false);
           return;
         }
-        // Focused, on the card: fall through to the card's own tap (react, open, close).
+        // Focused and landed, on the card: fall through to the card's own tap (react, open, close).
       }
 
       if (isTap) {
@@ -915,10 +922,15 @@ export function ChristmasCard3D({
           if (pickRay.intersectObjects(lampSurfaces(), false).length > 0) {
             callbacksRef.current.onToggleOpen?.();
           }
-        } else if (handleCoverTap(local)) {
-          // A part of the picture reacted instead of the card opening.
-        } else if (resolveTap(local, CARD_W) === "toggle") {
-          callbacksRef.current.onToggleOpen?.();
+        } else {
+          // The picture reacts (the glow flares, sparkles fly) and the card
+          // opens with it: a cover tap must never be swallowed by the
+          // reaction alone. The glow sits near the cover's centre, exactly
+          // where a fingertip lands.
+          handleCoverTap(local);
+          if (resolveTap(local, CARD_W) === "toggle") {
+            callbacksRef.current.onToggleOpen?.();
+          }
         }
       } else {
         // The view stays where it was turned to, coasting a little on the fling.
@@ -933,6 +945,16 @@ export function ChristmasCard3D({
 
     const onPointerLeave = () => {
       if (!ptr.down) ptr.over = false;
+    };
+
+    // The browser took the gesture away (system swipe, shade): end the
+    // press cleanly so no drag or tap state is left stuck down.
+    const onPointerCancel = () => {
+      if (!ptr.down) return;
+      ptr.down = false;
+      delete renderer.domElement.dataset.grabbing;
+      if (rig && handDeal) rig.release(0, stepPx());
+      ptr.mode = "none";
     };
 
     // Browsing the hand, ← / → deal one card; Esc steps back a level.
@@ -956,6 +978,7 @@ export function ChristmasCard3D({
     domEl.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
     domEl.addEventListener("pointerleave", onPointerLeave);
 
     // The gallery has a floating dock to clear; the editor's canvas does not, so centre it.
@@ -1271,6 +1294,7 @@ export function ChristmasCard3D({
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
       domEl.removeEventListener("pointerleave", onPointerLeave);
       resizeObserver.disconnect();
       postfx.dispose();

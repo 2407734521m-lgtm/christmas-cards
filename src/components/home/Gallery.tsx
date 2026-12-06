@@ -20,9 +20,9 @@ const TEMPLATE_IDS = CARD_TEMPLATES.map((t) => t.id);
 /**
  * Home (spec §13.1): browse the ready-made cards first, open them, and only
  * then start making one. No editing here. The cards lie fanned out as a
- * dealt hand: drag or swipe to deal through it; tap the front card to focus
- * it (the rest step aside, drag to turn and look at the cover); tap it again
- * to open it; tap empty space (or Esc) to go back to the hand.
+ * dealt hand: drag or swipe to deal through it; tap the front card's cover
+ * to open it (the rest step aside); tap it again to close it back to the
+ * focused cover; tap empty space (or Esc) to go back to the hand.
  */
 export function Gallery() {
   const [templateId, setTemplateId] = useState<CardTemplateId>(CARD_TEMPLATES[0].id);
@@ -135,6 +135,14 @@ export function Gallery() {
         onFirstFrame={hideChristmasLoading}
       />
 
+      {/* Tap hint: the cover itself is the open button, and the first tap
+          opens it. Without this line the fan reads as a picture gallery. */}
+      <p className="pointer-events-none absolute inset-x-0 bottom-[8.75rem] z-20 flex justify-center px-3">
+        <span className="rounded-full bg-stone-900/70 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur">
+          {open ? "点一下贺卡就能合上" : "点一下贺卡封面就能打开"}
+        </span>
+      </p>
+
       {/* Card filter: colour family + style, above the bottom bar. */}
       <div className="absolute inset-x-0 bottom-[5.5rem] z-20 flex justify-center px-3">
         <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full bg-white/90 px-2 py-1.5 shadow-sm ring-1 ring-stone-200/70 backdrop-blur" role="group" aria-label="筛选贺卡">
@@ -149,7 +157,7 @@ export function Gallery() {
         </div>
       </div>
       {filteredIds.length === 0 && (
-        <p className="absolute inset-x-0 bottom-[8.5rem] z-20 text-center text-xs text-stone-500">这个组合没有卡片，正在显示全部卡片。</p>
+        <p className="absolute inset-x-0 bottom-[11.25rem] z-20 text-center text-xs text-stone-500">这个组合没有卡片，正在显示全部卡片。</p>
       )}
 
       <nav
@@ -182,9 +190,10 @@ export function Gallery() {
           title={open ? "合上" : "翻开"}
           onClick={toggleOpen}
           data-track={open ? "close_card" : "open_card"}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-100"
+          className="flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium text-stone-700 hover:bg-stone-100"
         >
           {open ? <BookOpenCheck className="h-5 w-5" /> : <BookOpen className="h-5 w-5" />}
+          <span className="whitespace-nowrap">{open ? "合上" : "翻开"}</span>
         </button>
         {/* Spec §13.1: start making the card that is on screen right now. */}
         <Link

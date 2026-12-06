@@ -105,13 +105,25 @@ export function springImpulse(vx: number, lastVx: number): number {
 
 /* ── View orbit: a click opens the card, press-and-drag turns it to look at. ── */
 
-/** Most a drag may move (px) and still count as a click. */
-const TAP_MOVE_PX = 7;
-/** Longest press (ms) that still counts as a click. */
-const TAP_MAX_MS = 600;
+/**
+ * Most a press may move (px) and still count as a tap, by pointer type.
+ * A mouse click barely moves; a fingertip rolls as it lands and lifts, so
+ * a touch tap routinely drifts 10-15px. The old single 7px budget made
+ * ordinary phone taps read as drags, and the card never opened.
+ */
+export function tapSlopPx(pointerType?: string): number {
+  if (pointerType === "touch") return 18;
+  if (pointerType === "pen") return 12;
+  return 7;
+}
 
-export function isTapGesture(movedPx: number, heldMs: number): boolean {
-  return movedPx < TAP_MOVE_PX && heldMs < TAP_MAX_MS;
+/** Longest press (ms) that still counts as a tap, by pointer type. */
+function tapMaxMs(pointerType?: string): number {
+  return pointerType === "touch" ? 800 : 600;
+}
+
+export function isTapGesture(movedPx: number, heldMs: number, pointerType?: string): boolean {
+  return movedPx < tapSlopPx(pointerType) && heldMs < tapMaxMs(pointerType);
 }
 
 export interface Orbit {
